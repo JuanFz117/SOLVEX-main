@@ -19,7 +19,7 @@ import logging
 # ---- IMPORTACIONES ADICIONALES ----
 from weasyprint import HTML
 from django.conf import settings
-from apps.tickets.models import Tickets, Ticket_comentarios
+from apps.tickets.models import Tickets, Ticket_comentarios,MotivoCierre,TipoSoporte
 import io
 import base64
 import matplotlib
@@ -428,7 +428,7 @@ def superadmin_dashboard(request):
     los múltiples filter().count() quemados que había antes.
     """
     # Una sola query con agregaciones reemplaza 3 queries separados
-    conteos = Tickets.conteos_generales()
+    conteos = Tickets.conteos_superadmin()
 
     # Método del manager reemplaza Tickets.objects.all().order_by(...)
     todos = Tickets.objects.todos_ordenados()
@@ -459,12 +459,10 @@ def reporte_superadmin(request):
         'superadmin_user': request.user,
         'fecha_hoy': timezone.now().date(),
         # Choices desde el modelo, no quemados en la vista
-        'motivo_cierre_choices': Tickets.MOTIVO_CIERRE_CHOICES,
+        'motivo_cierre_choices': MotivoCierre.objects.all(),
         # Método del modelo reemplaza las dos queries manuales de agencias y áreas
         'area_agencia_choices': Tickets.get_areas_para_reporte(),
-        'categoria_choices': Tickets.objects.values_list(
-            'tipo_soporte', flat=True
-        ).distinct().order_by('tipo_soporte'),
+        'categoria_choices': TipoSoporte.objects.all()
     }
 
     reporte_data = {}
@@ -520,9 +518,8 @@ def reporte_superadmin(request):
         # ---- Filtro por área/agencia ----
         if area_seleccionada:
             tickets_base = tickets_base.filter(
-                Q(agencia_corresponsal=area_seleccionada) |
-                Q(administrativa=area_seleccionada)
-            )
+            Q(agencia_corresponsal__nombre=area_seleccionada) | Q(administrativa__nombre=area_seleccionada)
+)
 
         # ---- Filtro por categoría ----
         if categoria_filtro:

@@ -467,8 +467,8 @@
                         <label for="categoria" class="form-label">Categoría (Tipo Soporte):</label>
                         <select id="categoria" name="categoria" class="form-select">
                             <option value="">-- Todas --</option>
-                            {% for cat in categoria_choices %}
-                                <option value="{{ cat }}" {% if request.GET.categoria == cat %}selected{% endif %}>{{ cat }}</option>
+                            {% for obj in categoria_choices %}
+                                <option value="{{ obj.id }}" {% if request.GET.categoria == obj %}selected{% endif %}>{{ obj.nombre }}</option>
                             {% endfor %}
                         </select>
                     </div>
@@ -479,8 +479,8 @@
                         <label for="motivo_cierre" class="form-label">Motivo de Cierre:</label>
                         <select id="motivo_cierre" name="motivo_cierre" class="form-select">
                             <option value="">-- Todos --</option>
-                            {% for value, display in motivo_cierre_choices %}
-                                <option value="{{ value }}" {% if request.GET.motivo_cierre == value %}selected{% endif %}>{{ display }}</option>
+                            {% for obj in motivo_cierre_choices %}
+                                <option value="{{ obj.id }}" {% if request.GET.motivo_cierre == obj %}selected{% endif %}>{{ obj.nombre }}</option>
                             {% endfor %}
                         </select>
                         <small class="form-text text-muted">Aplica solo a tickets cerrados.</small>

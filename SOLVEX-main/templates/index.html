@@ -355,8 +355,8 @@ SOLVEX HelpDesk - Sistema de gestión de tickets
                                         <label class="form-label">Agencia / Corresponsal</label>
                                         <select name="agencia_corresponsal" class="form-select" required>
                                             <option value="" hidden>Escoge una opción</option>
-                                            {% for value, text in opciones_soporte.Agencia_Corresponsal.items %}
-                                                <option value="{{ value }}">{{ text }}</option>
+                                            {% for obj in opciones_soporte.Agencia_Corresponsal%}
+                                                <option value="{{ obj.id }}">{{ obj.nombre }}</option>
                                             {% endfor %}
                                         </select>
                                     </div>
@@ -369,8 +369,8 @@ SOLVEX HelpDesk - Sistema de gestión de tickets
                                         <label class="form-label">Administrativa</label>
                                         <select name="administrativa" class="form-select" required>
                                             <option value="" hidden>Escoge una opción</option>
-                                            {% for value, text in opciones_soporte.Administrativa.items %}
-                                                <option value="{{ value }}">{{ text }}</option>
+                                            {% for obj in opciones_soporte.Administrativa %}
+                                                <option value="{{ obj.id }}">{{ obj.nombre }}</option>
                                             {% endfor %}
                                         </select>
                                     </div>
@@ -380,8 +380,8 @@ SOLVEX HelpDesk - Sistema de gestión de tickets
                                         <label class="form-label">Prioridad</label>
                                         <select name="id_prioridad" class="form-select" required>
                                             <option value="" hidden>Escoge una opción</option>
-                                            {% for value, text in opciones_soporte.Prioridades.items %}
-                                                <option value="{{ value }}">{{ text }}</option>
+                                            {% for obj in opciones_soporte.Prioridades %}
+                                                <option value="{{ obj.id_prioridad }}">{{ obj.nombre }}</option>
                                             {% endfor %}
                                         </select>
                                     </div>
