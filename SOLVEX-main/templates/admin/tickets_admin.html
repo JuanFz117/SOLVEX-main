@@ -404,12 +404,12 @@
                                     <td>{{ ticket2.tipo_soporte }}</td>
                                     <td>
                                         <span class="badge rounded-pill
-                                            {% if ticket2.get_id_estado_display == 'Cerrado' %}badge-cerrado
+                                            {% if ticket2.id_prioridad.nombre == 'Cerrado' %}badge-cerrado
                                             {% else %}bg-primary{% endif %}">
-                                            {% if ticket2.id_estado == 'cerrado' %}
+                                            {% if ticket2.id_estado.nombre == 'cerrado' %}
                                                 <i class="bi bi-check-circle me-1"></i>
                                             {% endif %}
-                                            {{ ticket2.get_id_estado_display }}
+                                            {{ ticket2.id_estado.nombre|title }}
                                         </span>
                                     </td>
                                     <td>{{ ticket2.fecha_creacion | date:"d/m/Y H:i" }}</td>

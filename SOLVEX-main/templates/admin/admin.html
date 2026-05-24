@@ -490,30 +490,33 @@
                                         <td>{{ ticket.tipo_soporte }}</td>
                                         <td>
                                             <span class="badge rounded-pill 
-                                            {% if ticket.id_estado == 'abierto' %}badge-abierto
-                                            {% elif ticket.id_estado == 'en_progreso' %}badge-en-progreso
-                                            {% elif ticket.id_estado == 'cerrado' %}badge-cerrado
+                                            {% if ticket.id_estado.nombre == 'abierto' %}badge-abierto
+                                            {% elif ticket.id_estado.nombre == 'en_progreso' %}badge-en-progreso
+                                            {% elif ticket.id_estado.nombre == 'cerrado' %}badge-cerrado
                                             {% else %}bg-primary{% endif %}">
-                                                {% if ticket.id_estado == 'abierto' %}
+                                                
+                                                {% if ticket.id_estado.nombre == 'abierto' %}
                                                     <i class="bi bi-exclamation-circle me-1"></i>
-                                                {% elif ticket.id_estado == 'en_progreso' %}
+                                                {% elif ticket.id_estado.nombre == 'en_progreso' %}
                                                     <i class="bi bi-hourglass-split me-1"></i>
-                                                {% elif ticket.id_estado == 'cerrado' %}
+                                                {% elif ticket.id_estado.nombre == 'cerrado' %}
                                                     <i class="bi bi-check-circle me-1"></i>
                                                 {% endif %}
-                                                {{ ticket.get_id_estado_display }}
+                                                
+                                                {{ ticket.id_estado.nombre|title }}
+                                                
                                             </span>
                                         </td>
                                         <td>
-                                            {% if ticket.id_prioridad == 'alta' %}
+                                            {% if ticket.id_prioridad.id_prioridad == 'alta' %}
                                                 <span class="text-danger">
                                                     <i class="bi bi-exclamation-triangle-fill me-1"></i>Alta
                                                 </span>
-                                            {% elif ticket.id_prioridad == 'media' %}
+                                            {% elif ticket.id_prioridad.id_prioridad == 'media' %}
                                                 <span class="text-warning">
                                                     <i class="bi bi-dash-circle-fill me-1"></i>Media
                                                 </span>
-                                            {% elif ticket.id_prioridad == 'baja' %}
+                                            {% elif ticket.id_prioridad.id_prioridad == 'baja' %}
                                                 <span class="text-success">
                                                     <i class="bi bi-arrow-down-circle-fill me-1"></i>Baja
                                                 </span>

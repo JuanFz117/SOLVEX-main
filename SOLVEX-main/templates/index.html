@@ -344,37 +344,37 @@ SOLVEX HelpDesk - Sistema de gestión de tickets
                                         <label class="form-label">Tipo de Soporte</label>
                                         <select name="tipo_soporte" class="form-select" required>
                                             <option value="" hidden>Escoge una opción</option>
-                                            {% for value, text in opciones_soporte.Tipo_de_Soporte.items %}
-                                                <option value="{{ value }}">{{ text }}</option>
-                                            {% endfor %}
-                                        </select>
-                                    </div>
-                                </div>
-                                <div class="col-md-4">
-                                    <div class="form-group">
-                                        <label class="form-label">Agencia / Corresponsal</label>
-                                        <select name="agencia_corresponsal" class="form-select" required>
-                                            <option value="" hidden>Escoge una opción</option>
-                                            {% for obj in opciones_soporte.Agencia_Corresponsal%}
+                                            {% for obj in opciones_soporte.Tipo_de_Soporte %}
                                                 <option value="{{ obj.id }}">{{ obj.nombre }}</option>
                                             {% endfor %}
                                         </select>
                                     </div>
+                                </div>
+                              <div class="col-md-4">
+                                <div class="form-group">
+                                    <label class="form-label">Agencia / Corresponsal</label>
+                                    <select name="agencia_corresponsal" id="select-agencia" class="form-select" required>
+                                        <option value="" hidden>Escoge una opción</option>
+                                        {% for obj in opciones_soporte.Agencia_Corresponsal %}
+                                            <option value="{{ obj.id }}">{{ obj.nombre }}</option>
+                                        {% endfor %}
+                                    </select>
                                 </div>
                             </div>
-                            
+                            </div>
+
                             <div class="row mb-3">
-                                <div class="col-md-6">
-                                    <div class="form-group">
-                                        <label class="form-label">Administrativa</label>
-                                        <select name="administrativa" class="form-select" required>
-                                            <option value="" hidden>Escoge una opción</option>
-                                            {% for obj in opciones_soporte.Administrativa %}
-                                                <option value="{{ obj.id }}">{{ obj.nombre }}</option>
-                                            {% endfor %}
-                                        </select>
-                                    </div>
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label class="form-label">Administrativa</label>
+                                    <select name="administrativa" id="select-administrativa" class="form-select" required>
+                                        <option value="" hidden>Escoge una opción</option>
+                                        {% for obj in opciones_soporte.Administrativa %}
+                                            <option value="{{ obj.id }}">{{ obj.nombre }}</option>
+                                        {% endfor %}
+                                    </select>
                                 </div>
+                            </div>
                                 <div class="col-md-6">
                                     <div class="form-group">
                                         <label class="form-label">Prioridad</label>
@@ -447,30 +447,33 @@ SOLVEX HelpDesk - Sistema de gestión de tickets
                                         <td>{{ ticket.tipo_soporte }}</td>
                                         <td>
                                             <span class="badge rounded-pill 
-                                            {% if ticket.id_estado == 'abierto' %}badge-abierto
-                                            {% elif ticket.id_estado == 'en_progreso' %}badge-en-progreso
-                                            {% elif ticket.id_estado == 'cerrado' %}badge-cerrado
+                                            {% if ticket.id_estado.nombre == 'abierto' %}badge-abierto
+                                            {% elif ticket.id_estado.nombre == 'en_progreso' %}badge-en-progreso
+                                            {% elif ticket.id_estado.nombre == 'cerrado' %}badge-cerrado
                                             {% else %}bg-primary{% endif %}">
-                                                {% if ticket.id_estado == 'abierto' %}
+                                                
+                                                {% if ticket.id_estado.nombre == 'abierto' %}
                                                     <i class="bi bi-exclamation-circle me-1"></i>
-                                                {% elif ticket.id_estado == 'en_progreso' %}
+                                                {% elif ticket.id_estado.nombre == 'en_progreso' %}
                                                     <i class="bi bi-hourglass-split me-1"></i>
-                                                {% elif ticket.id_estado == 'cerrado' %}
+                                                {% elif ticket.id_estado.nombre == 'cerrado' %}
                                                     <i class="bi bi-check-circle me-1"></i>
                                                 {% endif %}
-                                                {{ ticket.get_id_estado_display }}
+                                                
+                                                {{ ticket.id_estado.nombre|title }}
+                                                
                                             </span>
                                         </td>
                                         <td>
-                                            {% if ticket.id_prioridad == 'alta' %}
+                                            {% if ticket.id_prioridad.id_prioridad == 'alta' %}
                                                 <span class="text-danger">
                                                     <i class="bi bi-exclamation-triangle-fill me-1"></i>Alta
                                                 </span>
-                                            {% elif ticket.id_prioridad == 'media' %}
+                                            {% elif ticket.id_prioridad.id_prioridad == 'media' %}
                                                 <span class="text-warning">
                                                     <i class="bi bi-dash-circle-fill me-1"></i>Media
                                                 </span>
-                                            {% elif ticket.id_prioridad == 'baja' %}
+                                            {% elif ticket.id_prioridad.id_prioridad == 'baja' %}
                                                 <span class="text-success">
                                                     <i class="bi bi-arrow-down-circle-fill me-1"></i>Baja
                                                 </span>
@@ -580,6 +583,44 @@ SOLVEX HelpDesk - Sistema de gestión de tickets
             }
         }
     });
+    
+document.addEventListener('DOMContentLoaded', function () {
+    const selectAgencia = document.getElementById('select-agencia');
+    const selectAdministrativa = document.getElementById('select-administrativa');
+
+    // ==========================================
+    // 💡 CONFIGURACIÓN DE IDs (Pon aquí tus IDs reales)
+    // ==========================================
+    const AREA_AUTOMATICA = "1";        // ID del Área que se pondrá sola al elegir Agencia
+    const AGENCIA_AUTOMATICA = "1";     // ID de la Agencia que se pondrá sola al elegir Área
+    // ==========================================
+
+    // 🔄 1. DE AGENCIA A ÁREA: Al cambiar Agencia, cambia el Área
+    selectAgencia.addEventListener('change', function () {
+        if (this.value !== "") {
+            selectAdministrativa.value = AREA_AUTOMATICA;
+            
+            // Opcional (Comentado): Descomenta la línea de abajo si quieres bloquear el Área
+            // selectAdministrativa.disabled = true;
+        } else {
+            selectAdministrativa.value = "";
+            // selectAdministrativa.disabled = false; // Descomenta si usas el bloqueo
+        }
+    });
+
+    // 🔄 2. DE ÁREA A AGENCIA: Al cambiar Área, cambia la Agencia
+    selectAdministrativa.addEventListener('change', function () {
+        if (this.value !== "") {
+            selectAgencia.value = AGENCIA_AUTOMATICA;
+            
+            // Opcional (Comentado): Descomenta la línea de abajo si quieres bloquear la Agencia
+            // selectAgencia.disabled = true;
+        } else {
+            selectAgencia.value = "";
+            // selectAgencia.disabled = false; // Descomenta si usas el bloqueo
+        }
+    });
+});
 
     // Función closePopup debe estar accesible globalmente o dentro del DOMContentLoaded que la usa
     function closePopup() {

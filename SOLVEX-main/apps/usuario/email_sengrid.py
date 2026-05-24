@@ -128,17 +128,22 @@ def procesar_recordatorios_tickets():
         logger.debug(f"Ticket ID: {ticket.id} - Limite de tiempo para recordatorio: {limite_tiempo}")
 
         if ultima_actividad_fecha and ultima_actividad_fecha < limite_tiempo:
-            
+            """
             diferencia = ahora - ultima_actividad_fecha
             horas_inactivo = int(diferencia.total_seconds() // 3600)
             tiempo_mensaje = f"{horas_inactivo} horas"
-            logger.info(f"Ticket ID: {ticket.id} - CALIFICA para recordatorio. Última actividad fue el {ultima_actividad_fecha}, límite: {limite_tiempo}.")
+            """
+
+            logger.info(f"Ticket ID: {ticket.id} - CALIFICA para recordatorio...")
             destinatario_email = None
             destinatario_nombre = None
             es_para_admin = False
             mensaje_para_plantilla = ultimo_mensaje_texto
             
             
+    # tiempo_inactivo ya no se calcula, se pasa el default "8 horas" del parámetro
+            
+            """
             if horas_inactivo < 24:
                 tiempo_mensaje = f"{horas_inactivo} horas"
             elif horas_inactivo < 48:
@@ -156,7 +161,7 @@ def procesar_recordatorios_tickets():
                 else:
                     tiempo_mensaje = f"{dias} días"
 
-
+            """
             if ultimo_comentarista_fue_colaborador:
                 # RECORDATORIO PARA EL ADMIN ASIGNADO
                 if ticket.asignado_a and ticket.asignado_a.email:
@@ -187,7 +192,7 @@ def procesar_recordatorios_tickets():
                     ticket,
                     mensaje_para_plantilla,
                     es_para_admin = es_para_admin,
-                    tiempo_inactivo=tiempo_mensaje 
+                    #tiempo_inactivo=tiempo_mensaje 
                 )
         elif ultima_actividad_fecha:
             # logger.info(f"Ticket {ticket.id}: Última actividad fue el {ultima_actividad_fecha}, dentro del límite de 24 horas.")

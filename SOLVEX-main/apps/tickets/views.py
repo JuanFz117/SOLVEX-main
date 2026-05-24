@@ -9,7 +9,7 @@ from django.urls import reverse
 from typing import Any
 
 from .forms import TicketsForm, ComentarioForm
-from .models import Tickets, Ticket_prioridad, Ticket_comentarios
+from .models import Tickets, Ticket_prioridad, Ticket_comentarios,Ticket_estado,MotivoCierre,TipoSoporte
 from apps.usuario.models import Usuario
 from apps.usuario.views import _send_admin_dashboard_update
 
@@ -117,7 +117,7 @@ def admin_ticket_detail(request, ticket_id: int):
     admin_user = request.user
     es_superadmin = admin_user.es_superadmin_tipo
     
-    can_comment = ticket.estado_id == 'en_progreso' and ticket.asignado_a == admin_user
+    can_comment = ticket.id_estado.id_estado == 'en_progreso' and ticket.asignado_a == admin_user
     
     if request.method == 'POST':
         if can_comment:
@@ -137,10 +137,12 @@ def admin_ticket_detail(request, ticket_id: int):
     
     return render(request, 'admin/chat_admin.html', {
         'ticket': ticket,
-        'comentarios': ticket.Comentarios.all().order_by('hora_comentario'),
+        'comentarios': Ticket_comentarios.objects.filter(id_ticket=ticket).order_by('hora_comentario'),
         'admin_user': admin_user,
         'es_superadmin': es_superadmin,
         'can_comment': can_comment,
         'tickets_generales': Tickets.TICKET_DETALLE_HEADERS,
-        'comment_form': form
+        'comment_form': form,
+        'motivos_cierre': MotivoCierre.objects.all(),
+        'tipo_soporte': TipoSoporte.objects.all(),
     })

@@ -131,7 +131,7 @@
         <tbody>
             {% for item in reporte_data.consolidado_agencia %}
             <tr>
-                <td>{{ item.agencia_corresponsal|default:"(No especificada)" }}</td> {# <-- Campo correcto #}
+                <td>{{ item.agencia_corresponsal__nombre|default:"(No especificada)" }}</td> {# <-- Campo correcto #}
                 <td>{{ item.count }}</td>
             </tr>
             {% empty %}
@@ -156,7 +156,7 @@
         <tbody>
             {% for item in reporte_data.consolidado_administrativa %}
             <tr>
-                <td>{{ item.administrativa|default:"(No especificada)" }}</td> {# <-- Campo correcto #}
+                <td>{{ item.administrativa__nombre|default:"(No especificada)" }}</td> {# <-- Campo correcto #}
                 <td>{{ item.count }}</td>
             </tr>
             {% empty %}

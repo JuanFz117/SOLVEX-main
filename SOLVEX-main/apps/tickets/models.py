@@ -64,7 +64,7 @@ class MotivoCierre(models.Model):
 # ==============================================================================
 
 class Ticket_estado(models.Model):
-    id_estado = models.CharField(max_length=20, primary_key=True)
+    id_estado = models.CharField(max_length=20, primary_key=True, default='abierto')
     nombre = models.CharField(max_length=50)
 
     class Meta:
@@ -95,30 +95,32 @@ class TicketsManager(models.Manager):
         return super().get_queryset().select_related(
             'usuario', 'asignado_a',
             'tipo_soporte', 'agencia_corresponsal',
-            'administrativa', 'motivo_cierre'
+            'administrativa', 'motivo_cierre',
+            'id_estado','id_prioridad'
         )
 
     # --- Métodos de Colaboradores ---
     def abiertos_por_usuario(self, usuario):
         return self.get_queryset().filter(
-            Q(id_estado='abierto') | Q(id_estado='en_progreso'),
+            Q(id_estado__id_estado='abierto') | Q(id_estado__id_estado='en_progreso'),
             usuario=usuario
         )
 
     def cerrados_por_usuario(self, usuario):
-        return self.get_queryset().filter(usuario=usuario, id_estado='cerrado')
+        return self.get_queryset().filter(usuario=usuario, id_estado__id_estado='cerrado')
 
     # --- Métodos de Administradores ---
-    def abiertos_por_categoria(self, tipo_soporte_id):
+    # En models.py - cambiar el manager
+    def abiertos_por_categoria(self, categoria_nombre):
         return self.get_queryset().filter(
-            Q(id_estado='abierto') | Q(id_estado='en_progreso'),
-            tipo_soporte_id=tipo_soporte_id
+            Q(id_estado__id_estado='abierto') | Q(id_estado__id_estado='en_progreso'),
+            tipo_soporte__nombre=categoria_nombre 
         ).order_by('-fecha_creacion')
 
-    def cerrados_por_categoria(self, tipo_soporte_id):
+    def cerrados_por_categoria(self, categoria_nombre):
         return self.get_queryset().filter(
-            id_estado='cerrado',
-            tipo_soporte_id=tipo_soporte_id
+            id_estado__id_estado='cerrado',
+            tipo_soporte__nombre=categoria_nombre  
         )
 
     # --- Métodos Globales y Utilidades ---
@@ -161,19 +163,19 @@ class Tickets(models.Model):
     usuario = models.ForeignKey(settings.AUTH_USER_MODEL, related_name='Tickets_creados', on_delete=models.CASCADE, null=True, blank=True)
     
     # Estados y Prioridades
-    id_estado = models.CharField(max_length=20, default='abierto')
-    id_prioridad = models.CharField(max_length=20, null=True, blank=True)
+    id_estado = models.ForeignKey(Ticket_estado, on_delete=models.PROTECT,null=True, verbose_name='Estado',default='abierto')
+    id_prioridad = models.ForeignKey(Ticket_prioridad, on_delete=models.PROTECT,null=True, verbose_name='Prioridad')
 
     fecha_creacion = models.DateTimeField(auto_now_add=True)
     fecha_asignacion = models.DateTimeField(null=True, blank=True)
     fecha_cierre = models.DateTimeField(null=True, blank=True)
 
-    asignado_a = models.ForeignKey(settings.AUTH_USER_MODEL, related_name='Tickets_asignados', on_delete=models.CASCADE, null=True, blank=True)
-
     motivo = models.CharField(max_length=255)
     detalle = models.TextField()
 
     # ForeignKeys a tablas maestras (Mi contribución: Integridad referencial)
+
+    asignado_a = models.ForeignKey(settings.AUTH_USER_MODEL, related_name='Tickets_asignados', on_delete=models.CASCADE, null=True, blank=True)
     tipo_soporte = models.ForeignKey(TipoSoporte, on_delete=models.PROTECT, verbose_name='Tipo de Soporte')
     agencia_corresponsal = models.ForeignKey(AgenciaCorresponsal, on_delete=models.PROTECT, verbose_name='Agencia / Corresponsal')
     administrativa = models.ForeignKey(AreaAdministrativa, on_delete=models.PROTECT, verbose_name='Área Administrativa')
@@ -230,21 +232,20 @@ class Tickets(models.Model):
     # --- MÉTODOS DE CLASE PARA REPORTES Y DASHBOARDS ---
 
     @classmethod
-    def conteos_por_categoria(cls, tipo_soporte_id):
-        return cls.objects.filter(tipo_soporte_id=tipo_soporte_id).aggregate(
-            abiertos=Count(Case(When(id_estado='abierto', then=1), output_field=IntegerField())),
-            en_progreso=Count(Case(When(id_estado='en_progreso', then=1), output_field=IntegerField())),
-            cerrado=Count(Case(When(id_estado='cerrado', then=1), output_field=IntegerField())),
+    def conteos_por_categoria(cls, categoria_nombre):
+        return cls.objects.filter(tipo_soporte__nombre=categoria_nombre).aggregate(
+            abiertos=Count(Case(When(id_estado__id_estado='abierto', then=1), output_field=IntegerField())),
+            en_progreso=Count(Case(When(id_estado__id_estado='en_progreso', then=1), output_field=IntegerField())),
+            cerrado=Count(Case(When(id_estado__id_estado='cerrado', then=1), output_field=IntegerField())),
         )
 
     @classmethod
     def conteos_superadmin(cls):
         return cls.objects.aggregate(
-            abiertos=Count(Case(When(id_estado='abierto', then=1), output_field=IntegerField())),
-            en_progreso=Count(Case(When(id_estado='en_progreso', then=1), output_field=IntegerField())),
-            cerrado=Count(Case(When(id_estado='cerrado', then=1), output_field=IntegerField())),
+            abiertos=Count(Case(When(id_estado__id_estado='abierto', then=1), output_field=IntegerField())),
+            en_progreso=Count(Case(When(id_estado__id_estado='en_progreso', then=1), output_field=IntegerField())),
+            cerrado=Count(Case(When(id_estado__id_estado='cerrado', then=1), output_field=IntegerField())),
         )
-
     @classmethod
     def get_areas_para_reporte(cls):
         agencias = (

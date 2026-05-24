@@ -197,8 +197,6 @@ def admin_dashboard(request):
     """
     Dashboard principal del administrador.
     Muestra los tickets activos (abiertos y en progreso) de su categoría.
-    Los conteos y la consulta usan métodos del modelo para evitar
-    código quemado y queries duplicados.
     """
     admin_user = request.user
 
@@ -243,7 +241,7 @@ def tickets_page_admin(request):
         'posts2': page_obj,
         'colaborador': usuario_actual,
         # Headers desde el modelo
-        'tickets_generales2': Tickets.TICKET_ADMIN_RESUELTOS_HEADERS,
+        'tickets_generales2': Tickets.TICKET_ADMIN_CERRADO_HEADERS,
     })
 
 
@@ -258,17 +256,18 @@ def tomar_ticket(request, ticket_id):
     """
     ticket = get_object_or_404(Tickets, id=ticket_id)
 
-    if ticket.id_estado != 'abierto':
+    if ticket.id_estado_id != 'abierto': 
         messages.warning(request, 'El ticket ya no se encuentra abierto.')
         return redirect('tickets:admin_ticket_detail', ticket_id=ticket_id)
 
     if request.method != 'POST':
         return HttpResponseNotAllowed(['POST'])
 
-    # Cambiar estado y asignar al admin actual
-    ticket.id_estado = 'en_progreso'
+    ticket.id_estado_id = 'en_progreso'  
+    
     ticket.fecha_asignacion = timezone.now()
     ticket.asignado_a = request.user
+    
     ticket.save()
 
     # Registrar acción en el historial del chat
@@ -283,10 +282,12 @@ def tomar_ticket(request, ticket_id):
         'timestamp': timezone.now().isoformat(),
         'is_system': True,
     }
+    
     _send_channel_message(ticket_id, 'ticket_status_update', {
         'ticket_id': ticket_id,
-        'new_status_value': ticket.id_estado,
-        'new_status_display': str(ticket.get_id_estado_display()),
+        # Enviamos el string 'en_progreso' para que coincida con lo que tu JS está validando
+        'new_status_value': ticket.id_estado_id, 
+        'new_status_display': ticket.id_estado_id, 
         'asignado_a_username': _get_safe_username(ticket.asignado_a),
         'system_message': system_message_data,
     })
@@ -306,7 +307,7 @@ def reasignar_ticket(request, ticket_id):
     """
     ticket = get_object_or_404(Tickets, id=ticket_id)
 
-    if ticket.id_estado == 'cerrado':
+    if ticket.id_estado_id == 'cerrado':
         messages.warning(request, 'No se puede reasignar un ticket cerrado.')
         return redirect('tickets:admin_ticket_detail', ticket_id=ticket_id)
 
@@ -323,15 +324,15 @@ def reasignar_ticket(request, ticket_id):
     tipo_anterior = ticket.tipo_soporte
 
     # Reasignar: cambiar categoría, limpiar asignación y reabrir
-    ticket.tipo_soporte = nuevo_tipo_soporte
+    ticket.tipo_soporte_id = nuevo_tipo_soporte
     ticket.asignado_a = None
-    ticket.id_estado = 'abierto'
+    ticket.id_estado_id = 'abierto'
     ticket.fecha_asignacion = None
     ticket.save()
 
     # Registrar acción en el historial del chat
     safe_user_nombre = _get_safe_user_nombre(request.user)
-    detalle_historial = f"Ticket reasignado de '{tipo_anterior}' a '{nuevo_tipo_soporte}' por {safe_user_nombre}"
+    detalle_historial = f"Ticket reasignado de '{tipo_anterior}' a '{ticket.tipo_soporte.nombre}' por {safe_user_nombre}"
     if comentario_reasignacion:
         detalle_historial += f'. Motivo: {comentario_reasignacion}'
 
@@ -345,8 +346,8 @@ def reasignar_ticket(request, ticket_id):
     }
     _send_channel_message(ticket_id, 'ticket_status_update', {
         'ticket_id': ticket_id,
-        'new_status_value': ticket.id_estado,
-        'new_status_display': str(ticket.get_id_estado_display()),
+        'new_status_value': ticket.id_estado_id,
+        'new_status_display': ticket.id_estado_id,
         'asignado_a_username': None,
         'system_message': system_message_data,
     })
@@ -365,11 +366,11 @@ def cerrar_ticket(request, ticket_id):
     """
     ticket = get_object_or_404(Tickets, id=ticket_id)
 
-    if ticket.id_estado == 'cerrado':
+    if ticket.id_estado_id== 'cerrado':
         messages.warning(request, 'El ticket ya se encuentra cerrado.')
         return redirect('tickets:admin_ticket_detail', ticket_id=ticket_id)
 
-    if ticket.id_estado == 'abierto':
+    if ticket.id_estado_id == 'abierto':
         messages.warning(request, 'No se puede cerrar un ticket sin haberlo tomado primero.')
         return redirect('tickets:admin_ticket_detail', ticket_id=ticket_id)
 
@@ -384,14 +385,14 @@ def cerrar_ticket(request, ticket_id):
         return redirect('tickets:admin_ticket_detail', ticket_id=ticket_id)
 
     # Cerrar el ticket
-    ticket.id_estado = 'cerrado'
-    ticket.motivo_cierre = motivo_cierre
+    ticket.id_estado_id = 'cerrado'
+    ticket.motivo_cierre_id = motivo_cierre
     ticket.fecha_cierre = timezone.now()
     ticket.save()
 
     # Registrar acción en el historial del chat
     safe_user_nombre = _get_safe_user_nombre(request.user)
-    detalle_historial = f'Ticket cerrado por {safe_user_nombre}. Motivo: {ticket.get_motivo_cierre_display()}'
+    detalle_historial = f'Ticket cerrado por {safe_user_nombre}. Motivo: {ticket.motivo_cierre.nombre}'
     if comentario_adicional:
         detalle_historial += f'. Comentario de cierre: {comentario_adicional}'
 
@@ -405,8 +406,8 @@ def cerrar_ticket(request, ticket_id):
     }
     _send_channel_message(ticket_id, 'ticket_status_update', {
         'ticket_id': ticket_id,
-        'new_status_value': ticket.id_estado,
-        'new_status_display': str(ticket.get_id_estado_display()),
+        'new_status_value': ticket.id_estado_id,
+        'new_status_display': ticket.id_estado_id,
         'asignado_a_username': _get_safe_username(ticket.asignado_a),
         'system_message': system_message_data,
     })
@@ -554,43 +555,56 @@ def reporte_superadmin(request):
             tiempo_solucion=diferencias_tiempo
         ).aggregate(promedio=Avg('tiempo_solucion'))
         reporte_data['promedio_solucion'] = promedio_resultado['promedio']
-
+        
+        
         # ---- Reporte 3: Consolidado por agencia y área ----
         reporte_data['consolidado_agencia'] = tickets_base.exclude(
             agencia_corresponsal__isnull=True
-        ).exclude(agencia_corresponsal='').exclude(
-            agencia_corresponsal__iexact='No Aplica'
-        ).values('agencia_corresponsal').annotate(
+        ).exclude(
+            # Viajamos a través de la relación al campo de texto (ej: nombre)
+            agencia_corresponsal__nombre__iexact='No Aplica' 
+        ).values( 
+            'agencia_corresponsal__nombre'
+        ).annotate(
             count=Count('id')
         ).order_by('-count')
 
+
         reporte_data['consolidado_administrativa'] = tickets_base.exclude(
             administrativa__isnull=True
-        ).exclude(administrativa='').exclude(
-            administrativa__iexact='No Aplica'
-        ).values('administrativa').annotate(
+        ).exclude(
+            administrativa__nombre__iexact='No Aplica'
+        ).values(
+            'administrativa__nombre'
+        ).annotate(
             count=Count('id')
         ).order_by('-count')
 
         # ---- Reporte 4: Por motivo de cierre ----
         tickets_para_motivo = tickets_base.filter(id_estado='cerrado')
+
         if motivo_cierre_filtro:
             tickets_para_motivo = tickets_para_motivo.filter(motivo_cierre=motivo_cierre_filtro)
+            
+            motivo_obj = MotivoCierre.objects.filter(id=motivo_cierre_filtro).first()
+            nombre_motivo = motivo_obj.nombre if motivo_obj else motivo_cierre_filtro
+            
             reporte_data['conteo_motivo_cierre'] = {
-                'motivo': dict(Tickets.MOTIVO_CIERRE_CHOICES).get(
-                    motivo_cierre_filtro, motivo_cierre_filtro
-                ),
+                'motivo': nombre_motivo,
                 'cantidad': tickets_para_motivo.count(),
             }
         else:
             motivos_raw = tickets_para_motivo.values('motivo_cierre').annotate(
                 cantidad=Count('id')
             ).order_by('motivo_cierre')
+            
+            # 2. Creamos un diccionario real {id: nombre} consultando el modelo MotivoCierre
+            motivos_map = dict(MotivoCierre.objects.values_list('id', 'nombre'))
+            
             reporte_data['conteo_todos_motivos'] = [
                 {
-                    'motivo': dict(Tickets.MOTIVO_CIERRE_CHOICES).get(
-                        item['motivo_cierre'], item['motivo_cierre']
-                    ),
+                    # Buscamos el ID en nuestro mapa de motivos de la base de datos
+                    'motivo': motivos_map.get(item['motivo_cierre'], str(item['motivo_cierre'])),
                     'cantidad': item['cantidad']
                 }
                 for item in motivos_raw if item['motivo_cierre']
@@ -598,15 +612,25 @@ def reporte_superadmin(request):
 
         # ---- Reporte 5: Por categoría ----
         if categoria_filtro:
+            
+            categoria_obj = TipoSoporte.objects.filter(id=categoria_filtro).first()
+            nombre_categoria = categoria_obj.nombre if categoria_obj else categoria_filtro
+            
+            reporte_data['filtro_aplicados']['categoria'] = nombre_categoria
+
             reporte_data['conteo_categoria'] = {
-                'categoria': categoria_filtro,
+                'categoria': nombre_categoria,
                 'cantidad': tickets_base.count(),
             }
         else:
             reporte_data['conteo_todas_categorias'] = tickets_base.values(
-                'tipo_soporte'
-            ).annotate(cantidad=Count('id')).order_by('tipo_soporte')
-
+                'tipo_soporte', 
+                'tipo_soporte__nombre'
+            ).annotate(
+                cantidad=Count('id')
+            ).order_by('tipo_soporte__nombre')
+            
+            
         # ---- Generar gráfico si se solicitó ----
         if generar_grafico:
             tickets_para_grafico = tickets_base
