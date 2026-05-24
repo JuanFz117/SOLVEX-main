@@ -191,7 +191,7 @@ from sendgrid import SendGridAPIClient # type: ignore
 
 # Configuración de SendGrid
 SENDGRID_API_KEY = os.environ.get('SENDGRID_API_KEY')
-SENDGRID_FROM_EMAIL = 'aprendiz.ti@congente.coop'  # Tu email verificado en SendGrid
+SENDGRID_FROM_EMAIL = 'actualizaciones@congente.co'  # Tu email verificado en SendGrid
 SENDGRID_REMINDER_TEMPLATE_ID = 'd-e5163493f1db4909b597291ef56b410d' # ID DE PLANTILLA DE RECORDATORIO
 
 
