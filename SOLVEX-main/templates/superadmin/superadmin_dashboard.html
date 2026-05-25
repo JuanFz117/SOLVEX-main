@@ -525,21 +525,20 @@
                                         </td>
                                         <td>
                                             <span class="badge rounded-pill 
-                                            {% if ticket.id_estado.nombre == 'abierto' %}badge-abierto
-                                            {% elif ticket.id_estado.nombre == 'en_progreso' %}badge-en-progreso
-                                            {% elif ticket.id_estado.nombre == 'cerrado' %}badge-cerrado
-                                            {% else %}bg-primary{% endif %}">
+                                                {% if ticket.id_estado.nombre|lower == 'abierto' %}badge-abierto
+                                                {% elif ticket.id_estado.nombre|lower == 'en_progreso' %}badge-en-progreso
+                                                {% elif ticket.id_estado.nombre|lower == 'cerrado' %}badge-cerrado
+                                                {% else %}bg-primary{% endif %}">
                                                 
-                                                {% if ticket.id_estado.nombre == 'abierto' %}
+                                                {% if ticket.id_estado.nombre|lower == 'abierto' %}
                                                     <i class="bi bi-exclamation-circle me-1"></i>
-                                                {% elif ticket.id_estado.nombre == 'en_progreso' %}
+                                                {% elif ticket.id_estado.nombre|lower == 'en_progreso' %}
                                                     <i class="bi bi-hourglass-split me-1"></i>
-                                                {% elif ticket.id_estado.nombre == 'cerrado' %}
+                                                {% elif ticket.id_estado.nombre|lower == 'cerrado' %}
                                                     <i class="bi bi-check-circle me-1"></i>
                                                 {% endif %}
                                                 
                                                 {{ ticket.id_estado.nombre|title }}
-                                                
                                             </span>
                                         </td>
                                         <td>

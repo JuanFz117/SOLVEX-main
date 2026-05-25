@@ -367,15 +367,23 @@
                                     <td>{{ ticket2.motivo }}</td>
                                     <td>{{ ticket2.tipo_soporte }}</td>
                                     <td>
-                                        <span class="badge rounded-pill
-                                            {% if ticket2.get_id_estado_display == 'Cerrado' %}badge-cerrado
-                                            {% else %}bg-primary{% endif %}">
-                                            {% if ticket2.id_estado == 'cerrado' %}
-                                                <i class="bi bi-check-circle me-1"></i>
-                                            {% endif %}
-                                            {{ ticket2.get_id_estado_display }}
-                                        </span>
-                                    </td>
+                                            <span class="badge rounded-pill 
+                                                {% if ticket.id_estado.nombre|lower == 'abierto' %}badge-abierto
+                                                {% elif ticket.id_estado.nombre|lower == 'en_progreso' %}badge-en-progreso
+                                                {% elif ticket.id_estado.nombre|lower == 'cerrado' %}badge-cerrado
+                                                {% else %}bg-primary{% endif %}">
+                                                
+                                                {% if ticket2.id_estado.nombre|lower == 'abierto' %}
+                                                    <i class="bi bi-exclamation-circle me-1"></i>
+                                                {% elif ticket2.id_estado.nombre|lower == 'en_progreso' %}
+                                                    <i class="bi bi-hourglass-split me-1"></i>
+                                                {% elif ticket2.id_estado.nombre|lower == 'cerrado' %}
+                                                    <i class="bi bi-check-circle me-1"></i>
+                                                {% endif %}
+                                                
+                                                {{ ticket2.id_estado.nombre|title }}
+                                            </span>
+                                        </td>
                                     <td>{{ ticket2.fecha_creacion }}</td>
                                     <td>{{ ticket2.fecha_cierre }}</td>
                                 </tr>

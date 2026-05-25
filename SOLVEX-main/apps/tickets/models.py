@@ -195,28 +195,34 @@ class Tickets(models.Model):
     
     def asignar_ticket(self, admin_user):
         self.fecha_asignacion = datetime.now()
-        self.id_estado = 'en_progreso'
+        self.id_estado = Ticket_estado.objects.get(id_estado='en_progreso')  # ← objeto FK
         self.asignado_a = admin_user
         self.save()
 
     def cerrar_ticket(self, motivo_obj):
         self.fecha_cierre = datetime.now()
-        self.id_estado = 'cerrado'
+        self.id_estado = Ticket_estado.objects.get(id_estado='cerrado')  # ← objeto FK
         self.motivo_cierre = motivo_obj
         self.save()
-
+        
     def get_estado_display(self):
+        if hasattr(self.id_estado, 'nombre'):
+            return self.id_estado.nombre
+        # fallback si por alguna razón es string
         try:
             return Ticket_estado.objects.get(id_estado=self.id_estado).nombre
         except Ticket_estado.DoesNotExist:
-            return self.id_estado
+            return str(self.id_estado)
 
     def get_prioridad_display(self):
-        if not self.id_prioridad: return '—'
+        if not self.id_prioridad:
+            return '—'
+        if hasattr(self.id_prioridad, 'nombre'):
+            return self.id_prioridad.nombre
         try:
             return Ticket_prioridad.objects.get(id_prioridad=self.id_prioridad).nombre
         except Ticket_prioridad.DoesNotExist:
-            return self.id_prioridad
+            return str(self.id_prioridad)
 
     def preparar_datos_para_websocket(self):
         from django.urls import reverse
