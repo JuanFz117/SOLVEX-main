@@ -23,6 +23,7 @@ INSERT INTO tickets_tiposoporte (nombre) VALUES
 INSERT INTO tickets_agenciacorresponsal (nombre, activo) VALUES
 ('No Aplica', 1),
 ('Agencia Principal', 1),
+('Agencia Granada', 1),
 ('Agencia Popular', 1),
 ('Agencia Catama', 1),
 ('Agencia Porfía', 1),
