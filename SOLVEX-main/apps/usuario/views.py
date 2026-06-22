@@ -7,7 +7,8 @@ from django.template.loader import render_to_string
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.utils import timezone
 from datetime import datetime, timedelta
-from django.db.models import ExpressionWrapper, F, DurationField, Avg, Count, Q
+from django.db.models import ExpressionWrapper, F, DurationField, Avg, Count, Q, Max
+from django.db.models.functions import Coalesce
 from django.core.paginator import Paginator
 from django.urls import reverse, reverse_lazy
 
@@ -165,6 +166,28 @@ def password_change_check(request):
     return post_login_redirect(request)
 
 
+@login_required
+def collab_dashboard(request):
+    stats = Tickets.objects.filter(usuario=request.user).aggregate(
+        total=Count('id'),
+        abiertos=Count('id', filter=Q(id_estado__id_estado='abierto')),
+        en_progreso=Count('id', filter=Q(id_estado__id_estado='en_progreso')),
+        cerrados=Count('id', filter=Q(id_estado__id_estado='cerrado')),
+    )
+
+    tickets_recientes = Tickets.objects.filter(usuario=request.user).annotate(
+        ultima_actividad=Coalesce(
+            Max('Comentarios__hora_comentario'),
+            'fecha_creacion'
+        )
+    ).order_by('-ultima_actividad')[:5]
+
+    return render(request, 'usuario/collab_dashboard.html', {
+        'stats': stats,
+        'tickets_recientes': tickets_recientes,
+    })
+
+
 class CambiarContrasenaView(LoginRequiredMixin, PasswordChangeView):
     """
     Vista para cambiar la contraseña del usuario autenticado.
@@ -242,6 +265,20 @@ def tickets_page_admin(request):
         'colaborador': usuario_actual,
         # Headers desde el modelo
         'tickets_generales2': Tickets.TICKET_ADMIN_CERRADO_HEADERS,
+    })
+
+
+@login_required
+@user_passes_test(es_admin_o_superadmin, login_url='login')
+def mis_tickets_asignados(request):
+    tickets = Tickets.objects.filter(
+        id_estado__id_estado='en_progreso',
+        asignado_a=request.user
+    ).order_by('-fecha_asignacion')
+
+    return render(request, 'admin/tickets_asignados.html', {
+        'admin_user': request.user,
+        'tickets_asignados': tickets,
     })
 
 
@@ -586,7 +623,7 @@ def reporte_superadmin(request):
         if motivo_cierre_filtro:
             tickets_para_motivo = tickets_para_motivo.filter(motivo_cierre=motivo_cierre_filtro)
             
-            motivo_obj = MotivoCierre.objects.filter(id=motivo_cierre_filtro).first()
+            motivo_obj = MotivoCierre.todos.filter(id=motivo_cierre_filtro).first()
             nombre_motivo = motivo_obj.nombre if motivo_obj else motivo_cierre_filtro
             
             reporte_data['conteo_motivo_cierre'] = {
@@ -599,7 +636,7 @@ def reporte_superadmin(request):
             ).order_by('motivo_cierre')
             
             # 2. Creamos un diccionario real {id: nombre} consultando el modelo MotivoCierre
-            motivos_map = dict(MotivoCierre.objects.values_list('id', 'nombre'))
+            motivos_map = dict(MotivoCierre.todos.values_list('id', 'nombre'))
             
             reporte_data['conteo_todos_motivos'] = [
                 {
@@ -613,7 +650,7 @@ def reporte_superadmin(request):
         # ---- Reporte 5: Por categoría ----
         if categoria_filtro:
             
-            categoria_obj = TipoSoporte.objects.filter(id=categoria_filtro).first()
+            categoria_obj = TipoSoporte.todos.filter(id=categoria_filtro).first()
             nombre_categoria = categoria_obj.nombre if categoria_obj else categoria_filtro
             
             reporte_data['filtro_aplicados']['categoria'] = nombre_categoria

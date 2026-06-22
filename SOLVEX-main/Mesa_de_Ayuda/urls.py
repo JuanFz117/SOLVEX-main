@@ -5,6 +5,7 @@ from django.contrib.auth import views as auth_views
 # from apps.tickets import views
 from django.contrib.staticfiles.urls import staticfiles_urlpatterns # Importar para servir estáticos
 from apps.usuario import views
+from apps.usuario.forms import LoginForm
 from django.conf.urls.static import static
 from django.conf import settings
 
@@ -14,7 +15,7 @@ urlpatterns = [
     path('', lambda request: redirect('login')),
     # Redirige la URL raíz a la página de inicio.
     path('post-login-redirect/', views.post_login_redirect, name='post_login_redirect'),  # Redirección después de iniciar sesión.
-    path('accounts/login/', auth_views.LoginView.as_view(template_name='registration/login.html'), name='login'),  # Inicio de sesión.
+    path('accounts/login/', auth_views.LoginView.as_view(template_name='registration/login.html', authentication_form=LoginForm), name='login'),  # Inicio de sesión.
     path('accounts/logout/', auth_views.LogoutView.as_view(next_page='login'), name='logout'),  # Cierre de sesión.
     
     #Incluir las URLs de la aplicación de tickets.

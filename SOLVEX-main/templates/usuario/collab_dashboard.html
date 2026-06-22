@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}SOLVEX - Dashboard{% endblock %}
+
+{% block sidebar_nav %}
+<div class="nav flex-column">
+    <a href="{% url 'usuario:collab_dashboard' %}" class="nav-link active">
+        <i class="bi bi-speedometer2"></i>
+        <span>Dashboard</span>
+    </a>
+    <a href="{% url 'tickets:index' %}" class="nav-link">
+        <i class="bi bi-ticket"></i>
+        <span>Creación de Tickets</span>
+    </a>
+    <a href="{% url 'tickets:tickets_resueltos' %}" class="nav-link">
+        <i class="bi bi-check-circle"></i>
+        <span>Tickets Resueltos</span>
+    </a>
+</div>
+{% endblock %}
+
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="row mb-4 g-3">
+    <div class="col-sm-6 col-md-3">
+        <div class="card-metrica">
+            <div class="card-metrica-icon bg-info">
+                <i class="bi bi-ticket"></i>
+            </div>
+            <div class="card-metrica-info">
+                <div class="card-metrica-label">Creados</div>
+                <div class="card-metrica-value text-info">{{ stats.total }}</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-md-3">
+        <div class="card-metrica">
+            <div class="card-metrica-icon bg-primary">
+                <i class="bi bi-folder2-open"></i>
+            </div>
+            <div class="card-metrica-info">
+                <div class="card-metrica-label">Abiertos</div>
+                <div class="card-metrica-value text-primary">{{ stats.abiertos }}</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-md-3">
+        <div class="card-metrica">
+            <div class="card-metrica-icon bg-warning">
+                <i class="bi bi-gear-wide-connected"></i>
+            </div>
+            <div class="card-metrica-info">
+                <div class="card-metrica-label">En Progreso</div>
+                <div class="card-metrica-value text-warning">{{ stats.en_progreso }}</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-md-3">
+        <div class="card-metrica">
+            <div class="card-metrica-icon bg-success">
+                <i class="bi bi-check2-circle"></i>
+            </div>
+            <div class="card-metrica-info">
+                <div class="card-metrica-label">Cerrados</div>
+                <div class="card-metrica-value text-success">{{ stats.cerrados }}</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card-custom">
+    <div class="card-custom-header">
+        <h5><i class="bi bi-clock-history me-2"></i>Actividad Reciente</h5>
+    </div>
+    <div class="card-custom-body p-0">
+        <div class="table-responsive">
+            <table class="table table-solvex table-hover">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Motivo</th>
+                        <th class="d-none d-lg-table-cell">Tipo Soporte</th>
+                        <th>Estado</th>
+                        <th class="d-none d-md-table-cell">Prioridad</th>
+                        <th class="d-none d-md-table-cell">Última Actividad</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for ticket in tickets_recientes %}
+                    <tr>
+                        <td>
+                            <a href="{% url 'tickets:ticket_detalle' ticket.id %}" class="text-primary text-decoration-none fw-bold">
+                                {{ ticket.id }}
+                            </a>
+                        </td>
+                        <td>{{ ticket.motivo|truncatechars:40 }}</td>
+                        <td class="d-none d-lg-table-cell">{{ ticket.tipo_soporte }}</td>
+                        <td>
+                            {% with estado=ticket.id_estado.nombre|lower %}
+                            <span class="badge-estado {{ estado }}">
+                                {% if estado == 'abierto' %}
+                                    <i class="bi bi-exclamation-circle me-1"></i>
+                                {% elif estado == 'en_progreso' %}
+                                    <i class="bi bi-hourglass-split me-1"></i>
+                                {% elif estado == 'cerrado' %}
+                                    <i class="bi bi-check-circle me-1"></i>
+                                {% endif %}
+                                {{ ticket.id_estado.nombre|title }}
+                            </span>
+                            {% endwith %}
+                        </td>
+                        <td class="d-none d-md-table-cell">
+                            {% if ticket.id_prioridad.id_prioridad == 'alta' %}
+                                <span class="badge-prioridad alta">
+                                    <i class="bi bi-exclamation-triangle-fill me-1"></i>Alta
+                                </span>
+                            {% elif ticket.id_prioridad.id_prioridad == 'media' %}
+                                <span class="badge-prioridad media">
+                                    <i class="bi bi-dash-circle-fill me-1"></i>Media
+                                </span>
+                            {% elif ticket.id_prioridad.id_prioridad == 'baja' %}
+                                <span class="badge-prioridad baja">
+                                    <i class="bi bi-arrow-down-circle-fill me-1"></i>Baja
+                                </span>
+                            {% else %}
+                                <span class="badge bg-secondary">N/A</span>
+                            {% endif %}
+                        </td>
+                        <td class="d-none d-md-table-cell">{{ ticket.ultima_actividad|date:"d/m/Y" }}, {{ ticket.ultima_actividad|time:"P" }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" class="text-center text-muted py-4">No has creado tickets aún.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

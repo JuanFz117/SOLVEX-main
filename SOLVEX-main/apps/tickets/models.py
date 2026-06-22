@@ -7,8 +7,22 @@ from django.db.models import Q, Count, Case, When, IntegerField
 # 1. TABLAS MAESTRAS (Catálogos Dinámicos)
 # ==============================================================================
 
+class ActivosManager(models.Manager):
+    def get_queryset(self):
+        return super().get_queryset().filter(activo=True)
+
+
+class TodosManager(models.Manager):
+    def get_queryset(self):
+        return super().get_queryset()
+
+
 class TipoSoporte(models.Model):
     nombre = models.CharField(max_length=100, unique=True)
+    activo = models.BooleanField(default=True)
+
+    objects = ActivosManager()
+    todos = TodosManager()
 
     class Meta:
         verbose_name = 'Tipo de Soporte'
@@ -23,6 +37,9 @@ class AgenciaCorresponsal(models.Model):
     nombre = models.CharField(max_length=150, unique=True)
     activo = models.BooleanField(default=True)
 
+    objects = ActivosManager()
+    todos = TodosManager()
+
     class Meta:
         verbose_name = 'Agencia / Corresponsal'
         verbose_name_plural = 'Agencias y Corresponsales'
@@ -35,6 +52,9 @@ class AgenciaCorresponsal(models.Model):
 class AreaAdministrativa(models.Model):
     nombre = models.CharField(max_length=150, unique=True)
     activo = models.BooleanField(default=True)
+
+    objects = ActivosManager()
+    todos = TodosManager()
 
     class Meta:
         verbose_name = 'Área Administrativa'
@@ -49,6 +69,10 @@ class MotivoCierre(models.Model):
     # ¡Corregido! Incluye el campo código para filtrar fácilmente en reportes
     codigo = models.CharField(max_length=50, unique=True)
     nombre = models.CharField(max_length=150)
+    activo = models.BooleanField(default=True)
+
+    objects = ActivosManager()
+    todos = TodosManager()
 
     class Meta:
         verbose_name = 'Motivo de Cierre'
@@ -161,7 +185,7 @@ class Tickets(models.Model):
 
     id = models.AutoField(primary_key=True)
     usuario = models.ForeignKey(settings.AUTH_USER_MODEL, related_name='Tickets_creados', on_delete=models.CASCADE, null=True, blank=True)
-    
+
     # Estados y Prioridades
     id_estado = models.ForeignKey(Ticket_estado, on_delete=models.PROTECT,null=True, verbose_name='Estado',default='abierto')
     id_prioridad = models.ForeignKey(Ticket_prioridad, on_delete=models.PROTECT,null=True, verbose_name='Prioridad')
@@ -256,13 +280,13 @@ class Tickets(models.Model):
     def get_areas_para_reporte(cls):
         agencias = (
             AgenciaCorresponsal.objects
-            .filter(activo=True)
+            .all()
             .exclude(nombre__iexact='No Aplica')
             .values_list('nombre', flat=True)
         )
         areas = (
             AreaAdministrativa.objects
-            .filter(activo=True)
+            .all()
             .exclude(nombre__iexact='No Aplica')
             .values_list('nombre', flat=True)
         )
@@ -272,8 +296,8 @@ class Tickets(models.Model):
     def get_opciones_soporte(cls):
         return {
             'Tipo_de_Soporte': TipoSoporte.objects.all(),
-            'Agencia_Corresponsal': AgenciaCorresponsal.objects.filter(activo=True),
-            'Administrativa': AreaAdministrativa.objects.filter(activo=True),
+            'Agencia_Corresponsal': AgenciaCorresponsal.objects.all(),
+            'Administrativa': AreaAdministrativa.objects.all(),
             'Prioridades': Ticket_prioridad.objects.all(),
         }
 

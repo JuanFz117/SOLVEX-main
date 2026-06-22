@@ -1,0 +1,106 @@
+[33mcommit ffe2a78085d69f964c036703a94998a85122d964[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m, [m[1;31morigin/main[m[33m, [m[1;31morigin/feature/rediseño-ui-completo[m[33m, [m[1;31morigin/HEAD[m[33m)[m
+Author: Juan Aguirre <davidvivienda2@gmail.com>
+Date:   Sat May 30 09:44:16 2026 -0500
+
+    chore(config): update database password and add new agency to master data
+    
+    - Update MySQL password in settings.py to be empty
+    - Add 'Agencia Granada' to the agency list in master data SQL file
+
+[33mcommit 7eba76833e9685dd3211d396ebd467eb2ebe7984[m
+Author: JuanFz <davidvivienda2@gmail.com>
+Date:   Sun May 24 22:27:17 2026 -0500
+
+    refactor(tickets): update ticket status and priority to use foreign key objects
+    
+    Update the `Tickets` model to handle `id_estado` and `id_prioridad` as
+    foreign key objects instead of raw strings. This includes updating
+    assignment and closure methods to fetch the appropriate objects and
+    improving the display methods with fallback logic.
+    
+    Additionally, update all ticket-related templates to use the new
+    object-based structure, implementing case-insensitive comparisons
+    using the `|lower` filter for badge styling and icons.
+
+[33mcommit 2b276a1ad41955bad11e51a4d68e69030d3a941a[m
+Author: JuanFz <davidvivienda2@gmail.com>
+Date:   Sun May 24 18:36:11 2026 -0500
+
+    chore(config): update SendGrid sender email and remove refactoring docs
+    
+    Update the `SENDGRID_FROM_EMAIL` setting to use the new verified domain email and delete the obsolete `REFACTORING_ANALYSIS.md` file from the tickets application.
+
+[33mcommit 2ff80b6c6aa5d0ef595e1775eda45467e7dc198a[m
+Author: JuanFz <davidvivienda2@gmail.com>
+Date:   Sun May 24 18:22:37 2026 -0500
+
+    refactor(tickets): migrate status and priority to foreign keys
+    
+    Refactor the `Tickets` model to use `ForeignKey` relationships for `id_estado` and `id_prioridad` instead of plain CharFields. This improves referential integrity and allows for more robust data management via master tables.
+    
+    - Update `Tickets` model to use `Ticket_estado` and `Ticket_prioridad` models.
+    - Update `TicketsManager` query methods to handle relationship-based filtering.
+    - Update `tickets/views.py` and `usuario/views.py` to use `_id` suffixes for field assignments and relationship traversal.
+    - Update all templates to access status and priority via relationship attributes (e.g., `ticket.id_estado.nombre`).
+    - Add new migrations to support the schema changes.
+    - Update `solvex_datos_maestros.sql` with additional user data.
+
+[33mcommit d6bd193344f4c884990ac536f7706e0d166d2c7a[m
+Author: JuanFz <davidvivienda2@gmail.com>
+Date:   Thu May 21 21:29:55 2026 -0500
+
+    feat(usuario): implement dynamic data fetching for superadmin views
+    
+    Integrate `MotivoCierre` and `TipoSoporte` models into the superadmin
+    dashboard and reporting views to replace static choices. Update
+    templates to handle model objects instead of dictionary items,
+    ensuring that dropdown menus and filters are driven directly by
+    database records.
+
+[33mcommit 3aa54eb7aa22de58d95330495139c4e750204834[m
+Author: JuanFz <davidvivienda2@gmail.com>
+Date:   Thu May 14 22:43:04 2026 -0500
+
+    Add a new SQL file to facilitate the initialization of master data tables.
+
+[33mcommit 421244bf6adbbc06af56f1aa88ee85c6b18959c4[m
+Author: JuanFz <davidvivienda2@gmail.com>
+Date:   Thu May 14 20:24:29 2026 -0500
+
+    `Refactored code in email_sengrid.py and views.py to remove hardcoded values and use model attributes instead.`
+
+[33mcommit a16b85fef428682e84ae21fda426e3ca6ec4e49d[m
+Author: JuanFz <davidvivienda2@gmail.com>
+Date:   Tue May 12 21:13:40 2026 -0500
+
+    `Refactor views.py in apps/usuario and add new functionality`
+
+[33mcommit 94e85f36b387ec781ad9b0465f5e9e8208c15b02[m
+Author: JuanFz <davidvivienda2@gmail.com>
+Date:   Sun May 10 22:07:45 2026 -0500
+
+    `Refactorización de código y correcciones de errores en SOLVEX-main`
+
+[33mcommit 7629c657f59bbb739b94c524aa57b633162ee813[m
+Author: Juan Aguirre <davidvivienda2@gmail.com>
+Date:   Mon May 4 17:08:11 2026 -0500
+
+    `Updated database settings, models, and views to reflect changes in user roles and priorities`
+
+[33mcommit b771b3600846eeadd2ba5ebf89e9804628711d2b[m
+Author: Juan Aguirre <davidvivienda2@gmail.com>
+Date:   Mon May 4 14:12:17 2026 -0500
+
+    elimininacion de codigo quemado y refactorizacion de los models y views
+
+[33mcommit decf9dd3128916039a382d0dc99663665b815170[m
+Author: JuanFz <davidvivienda2@gmail.com>
+Date:   Sun May 3 23:03:46 2026 -0500
+
+    eliminacion de codigo quemado de usuarios
+
+[33mcommit b4b751f39f90b3b95a397ef73044ac81629fcd8d[m
+Author: Juan Aguirre <davidvivienda2@gmail.com>
+Date:   Wed Apr 29 15:43:43 2026 -0500
+
+    first commit

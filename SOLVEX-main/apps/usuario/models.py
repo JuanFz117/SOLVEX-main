@@ -217,7 +217,7 @@ class Usuario(AbstractUser):
 
         - Superadmin  → /usuario/superadmin_dashboard/
         - Admin       → /usuario/admin_dashboard/
-        - Colaborador → /tickets/inicio/
+        - Colaborador → /usuario/dashboard/
 
         Elimina la lógica de redirección quemada en las vistas,
         centralizando en el modelo la decisión de a dónde va cada rol.
@@ -227,4 +227,4 @@ class Usuario(AbstractUser):
             return reverse('usuario:superadmin_dashboard')
         elif self.es_admin_tipo:
             return reverse('usuario:admin_dashboard')
-        return reverse('tickets:index')
+        return reverse('usuario:collab_dashboard')

@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}SOLVEX - Mis Tickets Asignados{% endblock %}
+
+{% block sidebar_nav %}
+<div class="nav flex-column">
+    <a href="{% url 'usuario:admin_dashboard' %}" class="nav-link">
+        <i class="bi bi-speedometer2"></i>
+        <span>Dashboard</span>
+    </a>
+    <a href="{% url 'usuario:tickets_asignados' %}" class="nav-link active">
+        <i class="bi bi-person-check"></i>
+        <span>Tickets Asignados</span>
+    </a>
+    <a href="{% url 'usuario:tickets_resueltos' %}" class="nav-link">
+        <i class="bi bi-check-circle"></i>
+        <span>Tickets Resueltos</span>
+    </a>
+    <a href="{% url 'usuario:cambiar_contrasena' %}" class="nav-link">
+        <i class="bi bi-person"></i>
+        <span>Perfil</span>
+    </a>
+</div>
+{% endblock %}
+
+{% block page_title %}Mis Tickets Asignados{% endblock %}
+
+{% block content %}
+<div class="card-custom">
+    <div class="card-custom-header">
+        <h5><i class="bi bi-person-check me-2"></i>Mis Tickets Asignados (en progreso)</h5>
+        <div class="search-box">
+            <i class="bi bi-search"></i>
+            <input type="text" id="searchInput" class="form-control" placeholder="Buscar ticket asignado..." aria-label="Buscar ticket asignado">
+        </div>
+    </div>
+    <div class="card-custom-body p-0">
+        <div class="table-responsive">
+            <table class="table table-solvex table-hover">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Motivo</th>
+                        <th class="d-none d-lg-table-cell">Usuario</th>
+                        <th class="d-none d-lg-table-cell">Tipo Soporte</th>
+                        <th>Estado</th>
+                        <th class="d-none d-md-table-cell">Prioridad</th>
+                        <th class="d-none d-md-table-cell">Asignado</th>
+                    </tr>
+                </thead>
+                <tbody id="ticketTableBody">
+                    {% for ticket in tickets_asignados %}
+                    <tr>
+                        <td>
+                            <a href="{% url 'tickets:admin_ticket_detail' ticket.id %}" class="text-primary text-decoration-none fw-bold">
+                                {{ ticket.id }}
+                            </a>
+                        </td>
+                        <td>{{ ticket.motivo|truncatechars:40 }}</td>
+                        <td class="d-none d-lg-table-cell">{{ ticket.usuario.username }}</td>
+                        <td class="d-none d-lg-table-cell">{{ ticket.tipo_soporte }}</td>
+                        <td>
+                            {% with estado=ticket.id_estado.nombre|lower %}
+                            <span class="badge-estado {{ estado }}">
+                                {% if estado == 'abierto' %}
+                                    <i class="bi bi-exclamation-circle me-1"></i>
+                                {% elif estado == 'en_progreso' %}
+                                    <i class="bi bi-hourglass-split me-1"></i>
+                                {% elif estado == 'cerrado' %}
+                                    <i class="bi bi-check-circle me-1"></i>
+                                {% endif %}
+                                {{ ticket.id_estado.nombre|title }}
+                            </span>
+                            {% endwith %}
+                        </td>
+                        <td class="d-none d-md-table-cell">
+                            {% if ticket.id_prioridad.id_prioridad == 'alta' %}
+                                <span class="badge-prioridad alta">
+                                    <i class="bi bi-exclamation-triangle-fill me-1"></i>Alta
+                                </span>
+                            {% elif ticket.id_prioridad.id_prioridad == 'media' %}
+                                <span class="badge-prioridad media">
+                                    <i class="bi bi-dash-circle-fill me-1"></i>Media
+                                </span>
+                            {% elif ticket.id_prioridad.id_prioridad == 'baja' %}
+                                <span class="badge-prioridad baja">
+                                    <i class="bi bi-arrow-down-circle-fill me-1"></i>Baja
+                                </span>
+                            {% else %}
+                                <span class="badge bg-secondary">N/A</span>
+                            {% endif %}
+                        </td>
+                        <td class="d-none d-md-table-cell">{{ ticket.asignado_a.username|default:"—" }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" class="text-center text-muted py-4">No tienes tickets asignados.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const searchInput = document.getElementById('searchInput');
+        const tableRows = document.querySelectorAll('#ticketTableBody tr');
+        if (!searchInput || !tableRows.length) return;
+        searchInput.addEventListener('keyup', function() {
+            const term = this.value.toLowerCase().trim();
+            tableRows.forEach(row => {
+                const found = Array.from(row.querySelectorAll('td')).some(c => c.textContent.toLowerCase().includes(term));
+                row.style.display = found ? '' : 'none';
+            });
+        });
+    });
+</script>
+{% endblock %}

@@ -34,7 +34,7 @@ wheels/
 # Archivos de secretos y configuración local
 .env
 *.env
-
+.agents/
 # Base de datos local
 db.sqlite3
 db.sqlite3-journal
