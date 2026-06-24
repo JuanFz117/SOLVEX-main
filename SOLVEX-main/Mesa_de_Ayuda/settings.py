@@ -76,10 +76,10 @@ CHANNEL_LAYERS = {
         'BACKEND': 'channels.layers.InMemoryChannelLayer',
         
         # Para producción, usar Redis:
-        'BACKEND': 'channels_redis.core.RedisChannelLayer',
-        'CONFIG': {
-            "hosts": [('127.0.0.1', 6379)],
-        },
+        #'BACKEND': 'channels_redis.core.RedisChannelLayer',
+       #'CONFIG': {
+           # "hosts": [('127.0.0.1', 6379)],
+       # },
     },
 }
 
@@ -113,7 +113,7 @@ DATABASES = {
         'ENGINE': 'django.db.backends.mysql',
         'NAME': 'helpdesk',
         'USER': 'root',
-        'PASSWORD': 'admin',
+        'PASSWORD': '',
         'HOST':'localhost',
         'PORT':'3307'
     }

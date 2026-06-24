@@ -11,10 +11,10 @@
 -- Debe coincidir con el campo 'categoria' del modelo Usuario
 -- para que el filtro del dashboard del admin funcione correctamente.
 -- ==============================================================================
-INSERT INTO tickets_tiposoporte (nombre) VALUES
-('Soporte Técnico'),
-('Soporte Operativo'),
-('Área de Desarrollo');
+INSERT INTO tickets_tiposoporte (nombre,activo) VALUES
+('Soporte Técnico', 1),
+('Soporte Operativo', 1),
+('Área de Desarrollo', 1);
 
 
 -- ==============================================================================
@@ -74,13 +74,13 @@ INSERT INTO tickets_areaadministrativa (nombre, activo) VALUES
 -- ==============================================================================
 -- 4. MOTIVOS DE CIERRE
 -- ==============================================================================
-INSERT INTO tickets_motivocierre (codigo, nombre) VALUES
-('resuelto', 'Resuelto'),
-('error_aplicativo', 'Error de aplicativo'),
-('error_usuario', 'Error de usuario'),
-('falta_capacitacion', 'Falta de capacitación'),
-('duplicado', 'Ticket duplicado'),
-('no_corresponde', 'No corresponde a esta área');
+INSERT INTO tickets_motivocierre (codigo, nombre, activo) VALUES
+('resuelto', 'Resuelto', 1),
+('error_aplicativo', 'Error de aplicativo', 1),
+('error_usuario', 'Error de usuario', 1),
+('falta_capacitacion', 'Falta de capacitación', 1),
+('duplicado', 'Ticket duplicado', 1),
+('no_corresponde', 'No corresponde a esta área', 1);
 
 
 -- ==============================================================================

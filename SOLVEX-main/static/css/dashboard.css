@@ -318,10 +318,10 @@ body {
   flex-shrink: 0;
 }
 
-.card-metrica-icon.bg-primary { background: var(--color-primary-light); color: var(--color-primary); }
-.card-metrica-icon.bg-success { background: var(--color-success-light); color: var(--color-success); }
+.card-metrica-icon.bg-primary { background: var(--color-primary-light); color: var(--color-primary-dark); }
+.card-metrica-icon.bg-success { background: var(--color-success-light); color: #155724; }
 .card-metrica-icon.bg-warning { background: var(--color-warning-light); color: #856404; }
-.card-metrica-icon.bg-danger { background: var(--color-danger-light); color: var(--color-danger); }
+.card-metrica-icon.bg-danger { background: var(--color-danger-light); color: #721c24; }
 .card-metrica-icon.bg-info { background: #d1ecf1; color: #0c5460; }
 
 .card-metrica-info {
