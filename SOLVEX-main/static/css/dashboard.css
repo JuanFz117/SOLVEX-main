@@ -420,7 +420,7 @@ body {
 }
 
 .badge-estado.abierto { background: var(--color-danger-light); color: var(--color-danger); }
-.badge-estado.en_progreso { background: var(--color-warning-light); color: #856404; }
+.badge-estado.en_progreso { background: var(--color-warning-light); color: var(--color-warning); }
 .badge-estado.cerrado { background: var(--color-success-light); color: var(--color-success); }
 
 .badge-prioridad {
@@ -549,7 +549,8 @@ body {
    Popup / Toast
    -------------------------------------------------------------------------- */
 .popup-overlay {
-  display: none;
+  visibility: hidden;
+  opacity: 0;
   position: fixed;
   top: 0;
   left: 0;
@@ -557,12 +558,15 @@ body {
   height: 100%;
   background: rgba(0, 0, 0, 0.5);
   z-index: 9999;
+  display: flex;
   align-items: center;
   justify-content: center;
+  transition: opacity 0.2s ease, visibility 0.2s ease;
 }
 
 .popup-overlay.show {
-  display: flex;
+  visibility: visible;
+  opacity: 1;
 }
 
 .popup-box {
