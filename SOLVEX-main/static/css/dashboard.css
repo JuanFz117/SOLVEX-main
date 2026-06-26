@@ -419,9 +419,9 @@ body {
   display: inline-block;
 }
 
-.badge-estado.abierto { background: var(--color-danger-light); color: var(--color-danger); }
-.badge-estado.en_progreso { background: var(--color-warning-light); color: var(--color-warning); }
-.badge-estado.cerrado { background: var(--color-success-light); color: var(--color-success); }
+.badge-estado.abierto { background: var(--color-danger-light); color: #721c24; }
+.badge-estado.en_progreso { background: var(--color-warning-light); color: #856404; }
+.badge-estado.cerrado { background: var(--color-success-light); color: #155724; }
 
 .badge-prioridad {
   padding: 4px 12px;
