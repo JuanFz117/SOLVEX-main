@@ -134,17 +134,16 @@ class TicketsManager(models.Manager):
         return self.get_queryset().filter(usuario=usuario, id_estado__id_estado='cerrado')
 
     # --- Métodos de Administradores ---
-    # En models.py - cambiar el manager
-    def abiertos_por_categoria(self, categoria_nombre):
+    def abiertos_por_categoria(self, categorias):
         return self.get_queryset().filter(
             Q(id_estado__id_estado='abierto') | Q(id_estado__id_estado='en_progreso'),
-            tipo_soporte__nombre=categoria_nombre 
+            tipo_soporte__nombre__in=categorias
         ).order_by('-fecha_creacion')
 
-    def cerrados_por_categoria(self, categoria_nombre):
+    def cerrados_por_categoria(self, categorias):
         return self.get_queryset().filter(
             id_estado__id_estado='cerrado',
-            tipo_soporte__nombre=categoria_nombre  
+            tipo_soporte__nombre__in=categorias
         )
 
     # --- Métodos Globales y Utilidades ---
@@ -262,8 +261,8 @@ class Tickets(models.Model):
     # --- MÉTODOS DE CLASE PARA REPORTES Y DASHBOARDS ---
 
     @classmethod
-    def conteos_por_categoria(cls, categoria_nombre):
-        return cls.objects.filter(tipo_soporte__nombre=categoria_nombre).aggregate(
+    def conteos_por_categoria(cls, categorias):
+        return cls.objects.filter(tipo_soporte__nombre__in=categorias).aggregate(
             abiertos=Count(Case(When(id_estado__id_estado='abierto', then=1), output_field=IntegerField())),
             en_progreso=Count(Case(When(id_estado__id_estado='en_progreso', then=1), output_field=IntegerField())),
             cerrado=Count(Case(When(id_estado__id_estado='cerrado', then=1), output_field=IntegerField())),

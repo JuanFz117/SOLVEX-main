@@ -85,23 +85,6 @@ class Usuario(AbstractUser):
     )
 
     # ================================================================
-    # CONSTANTES DE CATEGORÍAS
-    # ================================================================
-    # La categoría define qué tipo de tickets puede ver y gestionar
-    # un administrador. Un admin de "Soporte Técnico" solo ve tickets
-    # de soporte técnico, y así sucesivamente.
-    # ================================================================
-    CAT_SOPORTE_TECNICO = 'Soporte Técnico'
-    CAT_SOPORTE_OPERATIVO = 'Soporte Operativo'
-    CAT_DESARROLLO = 'Área de Desarrollo'
-
-    CATEGORIAS = [
-        (CAT_SOPORTE_TECNICO, 'Soporte Técnico'),
-        (CAT_SOPORTE_OPERATIVO, 'Soporte Operativo'),
-        (CAT_DESARROLLO, 'Área de Desarrollo'),
-    ]
-
-    # ================================================================
     # CAMPOS DEL MODELO
     # ================================================================
     # Campos adicionales al modelo base de Django (AbstractUser).
@@ -133,8 +116,10 @@ class Usuario(AbstractUser):
     debe_cambiar_contrasena = models.BooleanField(default=True)
 
     # Solo aplica para administradores, define qué tickets pueden gestionar
-    categoria = models.CharField(
-        max_length=255, choices=CATEGORIAS, null=True, blank=True
+    categoria = models.ManyToManyField(
+        'tickets.TipoSoporte',
+        blank=True,
+        verbose_name='Categorías de Soporte'
     )
 
     # Rol del usuario en el sistema (colaborador por defecto)
@@ -147,8 +132,6 @@ class Usuario(AbstractUser):
 
     USERNAME_FIELD = 'username'
 
-    # rol y categoria NO están aquí porque tienen valores por defecto
-    # y no deben pedirse al crear un superusuario por consola
     REQUIRED_FIELDS = ['nombre', 'cargo', 'id_usuario', 'email']
 
     def __str__(self):
@@ -198,11 +181,10 @@ class Usuario(AbstractUser):
     @property
     def tiene_categoria(self):
         """
-        True si el admin tiene una categoría asignada.
-        Un admin sin categoría no podrá ver tickets en su dashboard
-        ya que los tickets se filtran por tipo_soporte = categoria.
+        True si el admin tiene al menos una categoría asignada.
+        Un admin sin categorías no podrá ver tickets en su dashboard.
         """
-        return bool(self.categoria)
+        return self.categoria.exists()
 
     # ================================================================
     # PROPERTIES DE NAVEGACIÓN

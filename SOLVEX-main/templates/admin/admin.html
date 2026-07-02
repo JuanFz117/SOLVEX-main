@@ -174,7 +174,11 @@
 
 {% block extra_js %}
 <script>
-window.adminUserCategory = "{{ admin_user.categoria|default_if_none:''|escapejs }}";
+window.adminUserCategories = [
+  {% for cat in admin_user.categoria.all %}
+    "{{ cat.nombre|escapejs }}"{% if not forloop.last %},{% endif %}
+  {% endfor %}
+];
 window.isAdminUserSuperadmin = {{ es_superadmin|lower }};
 
 function escapeHtml(text) {
@@ -251,23 +255,23 @@ function addTicketToTable(ticket) {
     setTimeout(() => row.style.backgroundColor = '', 5000);
 }
 
-function handleWebSocketMessage(data, adminUserCategory, isSuperadmin) {
+function handleWebSocketMessage(data, adminUserCategories, isSuperadmin) {
     if (data.type !== 'new_ticket') return;
     const t = data.ticket;
-    if (isSuperadmin || t.tipo_soporte === adminUserCategory) {
+    if (isSuperadmin || adminUserCategories.includes(t.tipo_soporte)) {
         addTicketToTable(t);
         updateTicketCounters(t.estado_value, 1);
     }
 }
 
 function initializeWebSocket() {
-    const adminUserCategory = window.adminUserCategory || '';
+    const adminUserCategories = window.adminUserCategories || [];
     const isSuperadmin = window.isAdminUserSuperadmin || false;
-    if (!adminUserCategory && !isSuperadmin) return;
+    if (adminUserCategories.length === 0 && !isSuperadmin) return;
     const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
     const socket = new WebSocket(`${protocol}//${window.location.host}/ws/admin_dashboard/`);
     socket.onopen = () => console.log('WebSocket Admin conectado');
-    socket.onmessage = (e) => { try { handleWebSocketMessage(JSON.parse(e.data), adminUserCategory, isSuperadmin); } catch(err) { console.error(err); } };
+    socket.onmessage = (e) => { try { handleWebSocketMessage(JSON.parse(e.data), adminUserCategories, isSuperadmin); } catch(err) { console.error(err); } };
     socket.onclose = () => setTimeout(initializeWebSocket, 3000);
     socket.onerror = (e) => console.error('WebSocket error:', e);
     window.adminDashboardSocket = socket;

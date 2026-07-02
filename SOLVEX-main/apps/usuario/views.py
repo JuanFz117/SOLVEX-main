@@ -223,11 +223,12 @@ def admin_dashboard(request):
     """
     admin_user = request.user
 
-    # Una sola línea reemplaza el try/except con filter() quemado
-    tickets = Tickets.objects.abiertos_por_categoria(admin_user.categoria)
+    admin_categorias = list(admin_user.categoria.values_list('nombre', flat=True))
+    if not admin_categorias:
+        admin_categorias = ['']
 
-    # Una sola query con agregaciones reemplaza la función obtener_tickets_abiertos()
-    conteos = Tickets.conteos_por_categoria(admin_user.categoria)
+    tickets = Tickets.objects.abiertos_por_categoria(admin_categorias)
+    conteos = Tickets.conteos_por_categoria(admin_categorias)
 
     paginator = Paginator(tickets, 12)
     page_obj = paginator.get_page(request.GET.get('page'))
@@ -254,8 +255,11 @@ def tickets_page_admin(request):
     """
     usuario_actual = request.user
 
-    # Método del manager 
-    tickets_cerrados = Tickets.objects.cerrados_por_categoria(usuario_actual.categoria)
+    admin_categorias = list(usuario_actual.categoria.values_list('nombre', flat=True))
+    if not admin_categorias:
+        admin_categorias = ['']
+
+    tickets_cerrados = Tickets.objects.cerrados_por_categoria(admin_categorias)
 
     paginator = Paginator(tickets_cerrados, 10)
     page_obj = paginator.get_page(request.GET.get('page'))

@@ -88,6 +88,8 @@ class UsuarioAdmin(UserAdmin):
     colorear_activo.short_description = 'Estado'
     colorear_activo.admin_order_field = 'is_active'
 
+    filter_horizontal = ('categoria',)
+
     fieldsets = (
         ('Información Personal', {
             'fields': ('username', 'password', 'nombre', 'email', 'id_usuario', 'cargo', 'area_agencia'),
@@ -95,7 +97,7 @@ class UsuarioAdmin(UserAdmin):
         }),
         ('Roles y Acceso', {
             'fields': ('rol', 'categoria', 'debe_cambiar_contrasena'),
-            'description': 'Define el rol y la categoría del usuario en el sistema.'
+            'description': 'Define el rol y las categorías de soporte del usuario. Presiona Ctrl+Click (o Cmd+Click) para seleccionar múltiples.'
         }),
         ('Permisos de Django', {
             'fields': ('is_active', 'is_staff', 'is_superuser', 'groups', 'user_permissions'),
