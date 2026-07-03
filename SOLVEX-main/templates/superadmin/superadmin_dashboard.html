@@ -93,7 +93,7 @@
                         <td class="d-none d-lg-table-cell"><i class="bi bi-person-circle me-1"></i>{{ ticket.usuario.username }}</td>
                         <td class="d-none d-lg-table-cell"><span class="badge bg-info text-dark">{{ ticket.tipo_soporte }}</span></td>
                         <td>
-                            {% with estado=ticket.id_estado.nombre|lower %}
+                            {% with estado=ticket.id_estado.id_estado %}
                             <span class="badge-estado {{ estado }}">
                                 {% if estado == 'abierto' %}
                                     <i class="bi bi-exclamation-circle me-1"></i>

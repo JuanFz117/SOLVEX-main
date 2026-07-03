@@ -279,16 +279,16 @@
                             </td>
                             <td>
                                 <span class="badge-estado 
-                                    {% if ticket.id_estado.nombre|lower == 'abierto' %}abierto
-                                    {% elif ticket.id_estado.nombre|lower == 'en_progreso' %}en_progreso
-                                    {% elif ticket.id_estado.nombre|lower == 'cerrado' %}cerrado
+                                    {% if ticket.id_estado.id_estado == 'abierto' %}abierto
+                                    {% elif ticket.id_estado.id_estado == 'en_progreso' %}en_progreso
+                                    {% elif ticket.id_estado.id_estado == 'cerrado' %}cerrado
                                     {% else %}bg-primary{% endif %}">
                                     
-                                    {% if ticket.id_estado.nombre|lower == 'abierto' %}
+                                    {% if ticket.id_estado.id_estado == 'abierto' %}
                                         <i class="bi bi-exclamation-circle me-1"></i>
-                                    {% elif ticket.id_estado.nombre|lower == 'en_progreso' %}
+                                    {% elif ticket.id_estado.id_estado == 'en_progreso' %}
                                         <i class="bi bi-hourglass-split me-1"></i>
-                                    {% elif ticket.id_estado.nombre|lower == 'cerrado' %}
+                                    {% elif ticket.id_estado.id_estado == 'cerrado' %}
                                         <i class="bi bi-check-circle me-1"></i>
                                     {% endif %}
                                     
