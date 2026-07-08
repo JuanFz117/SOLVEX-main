@@ -351,5 +351,15 @@
             }
         });
     });
+
+    document.getElementById('ticketTableBody').addEventListener('dblclick', function(e) {
+        var row = e.target.closest('tr');
+        if (row) {
+            var link = row.querySelector('td:first-child a');
+            if (link) {
+                window.location.href = link.getAttribute('href');
+            }
+        }
+    });
 </script>
 {% endblock %}

@@ -419,7 +419,7 @@ body {
   display: inline-block;
 }
 
-.badge-estado.abierto { background: var(--color-danger-light); color: #721c24; }
+.badge-estado.abierto { background: var(--color-primary-light); color: var(--color-primary-dark); }
 .badge-estado.en_progreso { background: var(--color-warning-light); color: #856404; }
 .badge-estado.cerrado { background: var(--color-success-light); color: #155724; }
 
