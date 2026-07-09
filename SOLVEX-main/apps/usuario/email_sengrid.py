@@ -98,6 +98,7 @@ def _enviar_creado(template_id, ticket, extra):
         logger.warning(f"Ticket {ticket.id}: No hay admins con email para la categoría {ticket.tipo_soporte}")
         return False
 
+    success = True
     for admin in admins:
         data = {
             'ticket_id': ticket.id,
@@ -110,8 +111,9 @@ def _enviar_creado(template_id, ticket, extra):
             'fecha_creacion': ticket.fecha_creacion.strftime('%d/%m/%Y %I:%M %p') if ticket.fecha_creacion else '',
             'ticket_url': _build_ticket_url(ticket, es_para_admin=True),
         }
-        enviar_correo(template_id, admin.email, data)
-    return True
+        if not enviar_correo(template_id, admin.email, data):
+            success = False
+    return success
 
 
 def _enviar_cerrado(template_id, ticket, extra):

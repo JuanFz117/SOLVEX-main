@@ -110,12 +110,8 @@ CHANNEL_LAYERS = {
 # CONFIGURACIÓN LOCAL
 DATABASES = {
     'default': {
-        'ENGINE': 'django.db.backends.mysql',
-        'NAME': 'helpdesk',
-        'USER': 'root',
-        'PASSWORD': '',
-        'HOST':'localhost',
-        'PORT':'3307'
+        'ENGINE': 'django.db.backends.sqlite3',
+        'NAME': BASE_DIR / 'test_temp.db',
     }
 }
 

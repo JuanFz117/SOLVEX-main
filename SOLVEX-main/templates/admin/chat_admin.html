@@ -527,7 +527,7 @@
         }
 
         function closePopup() {
-            if (popup) popup.style.display = 'none';
+            if (popup) popup.classList.remove('show');
         }
 
         function showErrorMessage(message) {
@@ -572,7 +572,7 @@
 
             if (successMessage && popup && popupText) {
                 popupText.textContent = successMessage;
-                popup.style.display = 'block';
+                popup.classList.add('show');
                 urlParams.delete('success_message');
                 history.replaceState({}, '', `${window.location.pathname}?${urlParams.toString()}`);
                 setTimeout(closePopup, 5000);

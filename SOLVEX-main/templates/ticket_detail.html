@@ -368,7 +368,7 @@
 
             if (popup && popupText) {
                 popupText.textContent = successMessage;
-                popup.style.display = 'block';
+                popup.classList.add('show');
 
                 // Eliminar el parámetro de la URL para evitar que se repita al recargar
                 urlParams.delete('success_message');
@@ -376,7 +376,7 @@
                 history.replaceState({}, '', newUrl);
 
                 setTimeout(() => {
-                    popup.style.display = 'none';
+                    popup.classList.remove('show');
                 }, 5000); // Ocultar después de 5 segundos
             }
         }
