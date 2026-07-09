@@ -30,6 +30,7 @@ matplotlib.use('Agg')
 
 from .forms import CambiarContraseñaForm
 from apps.usuario.models import Usuario
+from apps.usuario.email_sengrid import enviar_correo_notificacion
 
 logger = logging.getLogger(__name__)
 
@@ -311,6 +312,17 @@ def tomar_ticket(request, ticket_id):
     
     ticket.save()
 
+    # Notificar al colaborador que su ticket fue asignado
+    safe_user_nombre = _get_safe_user_nombre(request.user)
+    if ticket.usuario and ticket.usuario.email:
+        enviar_correo_notificacion('update', ticket, {
+            'destinatario_email': ticket.usuario.email,
+            'admin_nombre': safe_user_nombre,
+            'comentario': '',
+            'es_tomado': True,
+            'es_para_admin': False,
+        })
+
     # Registrar acción en el historial del chat
     safe_username = _get_safe_username(request.user)
     message = f'Ticket tomado por {safe_username}.'
@@ -371,8 +383,24 @@ def reasignar_ticket(request, ticket_id):
     ticket.fecha_asignacion = None
     ticket.save()
 
-    # Registrar acción en el historial del chat
+    # Notificar a los admins de la nueva categoría por email
     safe_user_nombre = _get_safe_user_nombre(request.user)
+    nuevos_admins = Usuario.objects.filter(
+        rol='admin',
+        categoria=ticket.tipo_soporte
+    ).exclude(email__isnull=True).exclude(email='')
+    for admin in nuevos_admins:
+        enviar_correo_notificacion('update', ticket, {
+            'destinatario_email': admin.email,
+            'admin_nombre': safe_user_nombre,
+            'comentario': comentario_reasignacion or '',
+            'soporte_anterior': tipo_anterior.nombre if tipo_anterior else '',
+            'soporte_nuevo': ticket.tipo_soporte.nombre if ticket.tipo_soporte else '',
+            'es_reasignacion': True,
+            'es_para_admin': True,
+        })
+
+    # Registrar acción en el historial del chat
     detalle_historial = f"Ticket reasignado de '{tipo_anterior}' a '{ticket.tipo_soporte.nombre}' por {safe_user_nombre}"
     if comentario_reasignacion:
         detalle_historial += f'. Motivo: {comentario_reasignacion}'
@@ -431,8 +459,14 @@ def cerrar_ticket(request, ticket_id):
     ticket.fecha_cierre = timezone.now()
     ticket.save()
 
-    # Registrar acción en el historial del chat
+    # Notificar al colaborador por email
     safe_user_nombre = _get_safe_user_nombre(request.user)
+    enviar_correo_notificacion('cerrado', ticket, {
+        'admin_nombre': safe_user_nombre,
+        'comentario_cierre': comentario_adicional or '',
+    })
+
+    # Registrar acción en el historial del chat
     detalle_historial = f'Ticket cerrado por {safe_user_nombre}. Motivo: {ticket.motivo_cierre.nombre}'
     if comentario_adicional:
         detalle_historial += f'. Comentario de cierre: {comentario_adicional}'

@@ -8,6 +8,7 @@ from django.core.files.base import ContentFile
  
 # IMPORTAR MODELOS
 from apps.tickets.models import Tickets, Ticket_comentarios
+from apps.usuario.email_sengrid import enviar_correo_notificacion
 
 logger = logging.getLogger(__name__)
 
@@ -184,6 +185,20 @@ class TicketChatConsumer(AsyncWebsocketConsumer):
             )
 
             logger.info(f"Comentario guardado ID:{comentario_obj.id_comment} para ticket {ticket_id} por usuario {user.username}")
+
+            # Notificar al colaborador cuando el admin responde por WebSocket
+            if user.es_admin_o_superadmin and ticket.usuario and ticket.usuario.email:
+                datos_update = {
+                    'destinatario_email': ticket.usuario.email,
+                    'admin_nombre': user.nombre,
+                    'comentario': message,
+                    'es_mensaje': True,
+                    'es_para_admin': False,
+                }
+                try:
+                    enviar_correo_notificacion('update', ticket, datos_update)
+                except Exception as e:
+                    logger.error(f"Error enviando notificación email para ticket {ticket_id}: {e}")
 
         except Tickets.DoesNotExist:
             logger.error(f"Ticket con id {ticket_id} no encontrado al intentar guardar comentario.")

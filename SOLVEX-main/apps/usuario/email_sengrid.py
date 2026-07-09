@@ -4,10 +4,158 @@ from django.utils import timezone
 from django.conf import settings
 from sendgrid import SendGridAPIClient # type: ignore
 from sendgrid.helpers.mail import Mail # type: ignore
-from apps.tickets.models import Tickets, Ticket_comentarios 
+from apps.tickets.models import Tickets, Ticket_comentarios
+from apps.usuario.models import Usuario
 from django.urls import reverse
 
 logger = logging.getLogger(__name__)
+
+TIPOS_NOTIFICACION = {
+    'creado': {
+        'template_id': settings.SENDGRID_CREATED_TEMPLATE_ID,
+        'subject': 'Nuevo Ticket',
+    },
+    'cerrado': {
+        'template_id': settings.SENDGRID_CLOSED_TEMPLATE_ID,
+        'subject': 'Ticket Cerrado',
+    },
+    'update': {
+        'template_id': settings.SENDGRID_UPDATE_TEMPLATE_ID,
+        'subject': 'Actualización de Ticket',
+    },
+}
+
+TEMPLATE_ID_MAP = {
+    'creado': settings.SENDGRID_CREATED_TEMPLATE_ID,
+    'cerrado': settings.SENDGRID_CLOSED_TEMPLATE_ID,
+    'update': settings.SENDGRID_UPDATE_TEMPLATE_ID,
+}
+
+
+def _build_ticket_url(ticket, es_para_admin=False):
+    try:
+        if es_para_admin:
+            return settings.SITE_URL + reverse('tickets:admin_ticket_detail', kwargs={'ticket_id': ticket.id})
+        return settings.SITE_URL + reverse('tickets:ticket_detalle', kwargs={'id': ticket.id})
+    except Exception:
+        return settings.SITE_URL
+
+
+def enviar_correo(template_id, destinatario_email, dynamic_data):
+    if not settings.SENDGRID_API_KEY:
+        logger.error("SENDGRID_API_KEY no configurada")
+        return False
+    if not template_id:
+        logger.error("template_id no configurado")
+        return False
+    try:
+        mensaje = Mail(
+            from_email=settings.SENDGRID_FROM_EMAIL,
+            to_emails=destinatario_email,
+        )
+        mensaje.template_id = template_id
+        mensaje.dynamic_template_data = dynamic_data
+        sg = SendGridAPIClient(settings.SENDGRID_API_KEY)
+        response = sg.send(mensaje)
+        logger.info(f"Correo enviado a {destinatario_email}. Status: {response.status_code}")
+        return True
+    except Exception as e:
+        logger.error(f"Error enviando correo a {destinatario_email}: {e}", exc_info=True)
+        return False
+
+
+def enviar_correo_notificacion(tipo, ticket, datos_extra=None):
+    """
+    Envía un correo de notificación según el tipo de evento.
+    
+    Args:
+        tipo: 'creado', 'cerrado', 'update'
+        ticket: instancia de Tickets
+        datos_extra: dict con datos específicos del evento
+    """
+    template_id = TEMPLATE_ID_MAP.get(tipo)
+    if not template_id:
+        logger.error(f"Tipo de notificación desconocido: {tipo}")
+        return False
+
+    if tipo == 'creado':
+        return _enviar_creado(template_id, ticket, datos_extra)
+    elif tipo == 'cerrado':
+        return _enviar_cerrado(template_id, ticket, datos_extra)
+    elif tipo == 'update':
+        return _enviar_update(template_id, ticket, datos_extra)
+    return False
+
+
+def _enviar_creado(template_id, ticket, extra):
+    # Enviar a todos los admins de la categoría del ticket
+    admins = Usuario.objects.filter(
+        rol='admin',
+        categoria=ticket.tipo_soporte
+    ).exclude(email__isnull=True).exclude(email='')
+
+    if not admins.exists():
+        logger.warning(f"Ticket {ticket.id}: No hay admins con email para la categoría {ticket.tipo_soporte}")
+        return False
+
+    for admin in admins:
+        data = {
+            'ticket_id': ticket.id,
+            'motivo': ticket.motivo,
+            'detalle': ticket.detalle,
+            'tipo_soporte': ticket.tipo_soporte.nombre if ticket.tipo_soporte else '',
+            'prioridad': ticket.id_prioridad.nombre if ticket.id_prioridad else 'No asignada',
+            'usuario_nombre': ticket.usuario.nombre if ticket.usuario else '',
+            'usuario_email': ticket.usuario.email if ticket.usuario else '',
+            'fecha_creacion': ticket.fecha_creacion.strftime('%d/%m/%Y %I:%M %p') if ticket.fecha_creacion else '',
+            'ticket_url': _build_ticket_url(ticket, es_para_admin=True),
+        }
+        enviar_correo(template_id, admin.email, data)
+    return True
+
+
+def _enviar_cerrado(template_id, ticket, extra):
+    if not ticket.usuario or not ticket.usuario.email:
+        logger.warning(f"Ticket {ticket.id}: El creador no tiene email")
+        return False
+
+    data = {
+        'ticket_id': ticket.id,
+        'motivo': ticket.motivo,
+        'admin_nombre': extra.get('admin_nombre', '') if extra else '',
+        'motivo_cierre': ticket.motivo_cierre.nombre if ticket.motivo_cierre else '',
+        'comentario_cierre': extra.get('comentario_cierre', '') if extra else '',
+        'fecha_cierre': ticket.fecha_cierre.strftime('%d/%m/%Y %I:%M %p') if ticket.fecha_cierre else '',
+        'ticket_url': _build_ticket_url(ticket, es_para_admin=False),
+    }
+    return enviar_correo(template_id, ticket.usuario.email, data)
+
+
+def _enviar_update(template_id, ticket, extra):
+    if not extra:
+        return False
+
+    destinatario_email = extra.get('destinatario_email')
+    if not destinatario_email:
+        logger.warning(f"Ticket {ticket.id}: No hay destinatario para notificación update")
+        return False
+
+    data = {
+        'ticket_id': ticket.id,
+        'motivo': ticket.motivo,
+        'detalle': ticket.detalle,
+        'admin_nombre': extra.get('admin_nombre', ''),
+        'comentario': extra.get('comentario', ''),
+        'soporte_anterior': extra.get('soporte_anterior', ''),
+        'soporte_nuevo': extra.get('soporte_nuevo', ''),
+        'fecha_actualizacion': timezone.now().strftime('%d/%m/%Y %I:%M %p'),
+        'ticket_url': _build_ticket_url(ticket, es_para_admin=extra.get('es_para_admin', False)),
+        'es_tomado': bool(extra.get('es_tomado', False)),
+        'es_reasignacion': bool(extra.get('es_reasignacion', False)),
+        'es_mensaje': bool(extra.get('es_mensaje', False)),
+    }
+    return enviar_correo(template_id, destinatario_email, data)
+
 
 def enviar_correo_recordatorio(destinatario_email, destinatario_nombre, ticket, ultimo_mensaje_relevante, es_para_admin=False,tiempo_inactivo="8 horas"):
     """

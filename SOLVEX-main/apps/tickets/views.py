@@ -12,6 +12,7 @@ from .forms import TicketsForm, ComentarioForm
 from .models import Tickets, Ticket_prioridad, Ticket_comentarios,Ticket_estado,MotivoCierre,TipoSoporte
 from apps.usuario.models import Usuario
 from apps.usuario.views import _send_admin_dashboard_update
+from apps.usuario.email_sengrid import enviar_correo_notificacion
 
 
 # ============================================
@@ -48,6 +49,9 @@ def index(request):
             ticket.usuario = usuario_actual
             ticket.save()
             
+            # Notificar a los admins de la categoría por email
+            enviar_correo_notificacion('creado', ticket)
+
             # Usar método del modelo para preparar datos WebSocket
             ticket_data_for_ws = ticket.preparar_datos_para_websocket()
             _send_admin_dashboard_update('general', 'new_ticket_notification', ticket_data_for_ws)
@@ -127,6 +131,17 @@ def admin_ticket_detail(request, ticket_id: int):
                 nuevo_comentario.id_ticket = ticket
                 nuevo_comentario.autor = admin_user
                 nuevo_comentario.save()
+
+                # Notificar al colaborador por email
+                if ticket.usuario and ticket.usuario.email:
+                    enviar_correo_notificacion('update', ticket, {
+                        'destinatario_email': ticket.usuario.email,
+                        'admin_nombre': admin_user.nombre,
+                        'comentario': nuevo_comentario.detalle_comentario,
+                        'es_mensaje': True,
+                        'es_para_admin': False,
+                    })
+
                 return redirect(f"{reverse('tickets:admin_ticket_detail', kwargs={'ticket_id': ticket.id})}?success_message=Comentario añadido con éxito.")
             messages.error(request, "Error al añadir el comentario.")
         else:

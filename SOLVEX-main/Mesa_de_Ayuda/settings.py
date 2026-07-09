@@ -192,7 +192,10 @@ from sendgrid import SendGridAPIClient # type: ignore
 # Configuración de SendGrid
 SENDGRID_API_KEY = os.environ.get('SENDGRID_API_KEY')
 SENDGRID_FROM_EMAIL = 'actualizaciones@congente.co'  # Tu email verificado en SendGrid
-SENDGRID_REMINDER_TEMPLATE_ID = 'd-e5163493f1db4909b597291ef56b410d' # ID DE PLANTILLA DE RECORDATORIO
+SENDGRID_REMINDER_TEMPLATE_ID = 'd-e5163493f1db4909b597291ef56b410d' # Recordatorio 8h
+SENDGRID_CREATED_TEMPLATE_ID = 'd-731dbf62bb4b475ea11c52c571fb0f31'  # Ticket Creado
+SENDGRID_CLOSED_TEMPLATE_ID = 'd-42a939635f074fc9a1d8de1c56db2c36'   # Ticket Cerrado
+SENDGRID_UPDATE_TEMPLATE_ID = 'd-0ef81ff043e844028e155ed839b5359f'    # Actualizar/Reasignar/Asignar
 
 
 STATIC_URL = '/static/'
