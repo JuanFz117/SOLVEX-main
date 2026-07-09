@@ -108,6 +108,19 @@
 {% block extra_js %}
 <script>
     document.addEventListener('DOMContentLoaded', function() {
+        var tbody = document.getElementById('ticketTableBody');
+        if (tbody) {
+            tbody.addEventListener('dblclick', function(e) {
+                var row = e.target.closest('tr');
+                if (row) {
+                    var link = row.querySelector('td:first-child a');
+                    if (link) {
+                        window.location.href = link.getAttribute('href');
+                    }
+                }
+            });
+        }
+
         const searchInput = document.getElementById('searchInput');
         const tableRows = document.querySelectorAll('#ticketTableBody tr');
         if (!searchInput || !tableRows.length) return;

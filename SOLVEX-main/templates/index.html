@@ -200,21 +200,38 @@ document.addEventListener('DOMContentLoaded', function() {
     const AREA_AUTOMATICA = "1";
     const AGENCIA_AUTOMATICA = "1";
 
-    selectAgencia.addEventListener('change', function () {
-        if (this.value !== "") {
-            selectAdministrativa.value = AREA_AUTOMATICA;
-        } else {
-            selectAdministrativa.value = "";
-        }
-    });
+    if (selectAgencia) {
+        selectAgencia.addEventListener('change', function () {
+            if (this.value !== "") {
+                selectAdministrativa.value = AREA_AUTOMATICA;
+            } else {
+                selectAdministrativa.value = "";
+            }
+        });
+    }
 
-    selectAdministrativa.addEventListener('change', function () {
-        if (this.value !== "") {
-            selectAgencia.value = AGENCIA_AUTOMATICA;
-        } else {
-            selectAgencia.value = "";
-        }
-    });
+    if (selectAdministrativa) {
+        selectAdministrativa.addEventListener('change', function () {
+            if (this.value !== "") {
+                selectAgencia.value = AGENCIA_AUTOMATICA;
+            } else {
+                selectAgencia.value = "";
+            }
+        });
+    }
+
+    var tbody = document.getElementById('ticketTableBody');
+    if (tbody) {
+        tbody.addEventListener('dblclick', function(e) {
+            var row = e.target.closest('tr');
+            if (row) {
+                var link = row.querySelector('td:first-child a');
+                if (link) {
+                    window.location.href = link.getAttribute('href');
+                }
+            }
+        });
+    }
 });
 </script>
 {% endblock %}
