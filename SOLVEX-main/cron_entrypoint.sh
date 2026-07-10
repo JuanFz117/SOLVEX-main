@@ -16,3 +16,4 @@ crontab -l
 # Iniciar el servicio cron en primer plano
 echo "Starting cron service..."
 cron -f
+

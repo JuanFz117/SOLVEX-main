@@ -2,11 +2,9 @@ FROM python:3.11-slim
 
 # Instalar cron
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    # Dependencias para compilar mysqlclient
     build-essential \
     pkg-config \
     default-libmysqlclient-dev \
-    # Dependencias para weasyprint y otras librerías
     libffi-dev \
     libssl-dev \
     libjpeg-dev \
@@ -14,11 +12,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libpango-1.0-0 \
     libpangocairo-1.0-0 \
     libcairo2 \
-    libgdk-pixbuf2.0-0 \
+    libgdk-pixbuf2.0-common \
     libxml2 \
     libxslt1.1 \
     shared-mime-info \
-    # Cron para las tareas programadas
     cron \
     && rm -rf /var/lib/apt/lists/*
 

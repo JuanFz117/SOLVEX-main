@@ -73,13 +73,13 @@ ASGI_APPLICATION = 'Mesa_de_Ayuda.asgi.application'
 CHANNEL_LAYERS = {
     'default': {
         # Configuración para desarrollo (en memoria)
-        'BACKEND': 'channels.layers.InMemoryChannelLayer',
+        #'BACKEND': 'channels.layers.InMemoryChannelLayer',
         
         # Para producción, usar Redis:
-        #'BACKEND': 'channels_redis.core.RedisChannelLayer',
-       #'CONFIG': {
-           # "hosts": [('127.0.0.1', 6379)],
-       # },
+        'BACKEND': 'channels_redis.core.RedisChannelLayer',
+        'CONFIG': {
+            "hosts": [('127.0.0.1', 6379)],
+        },
     },
 }
 
@@ -96,24 +96,28 @@ CHANNEL_LAYERS = {
 # }
 
 # CONFIGURACION DOCKER
-# DATABASES = {
-#     'default': {
-#         'ENGINE': 'django.db.backends.mysql',
-#         'NAME': os.environ.get('DB_NAME'),
-#         'USER': os.environ.get('DB_USER'),
-#         'PASSWORD': os.environ.get('DB_PASSWORD'),
-#         'HOST': os.environ.get('DB_HOST'),
-#         'PORT': os.environ.get('DB_PORT'),
-#     }
-# }
+DATABASES = {
+     'default': {
+         'ENGINE': 'django.db.backends.mysql',
+         'NAME': os.environ.get('DB_NAME'),
+         'USER': os.environ.get('DB_USER'),
+         'PASSWORD': os.environ.get('DB_PASSWORD'),
+         'HOST': os.environ.get('DB_HOST'),
+         'PORT': os.environ.get('DB_PORT'),
+     }
+ }
 
 # CONFIGURACIÓN LOCAL
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'test_temp.db',
-    }
-}
+#DATABASES = {
+#    'default': {
+#        'ENGINE': 'django.db.backends.mysql',
+#        'NAME': 'helpdesk',
+#        'USER': 'root',
+#        'PASSWORD': '',
+#        'HOST':'localhost',
+#        'PORT':'3307'
+#    }
+#}
 
 AUTH_USER_MODEL = 'usuario.Usuario'  # MODELO A AUTORIZAR
 
