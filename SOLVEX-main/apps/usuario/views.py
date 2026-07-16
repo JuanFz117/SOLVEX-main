@@ -686,6 +686,16 @@ def reporte_superadmin(request):
             ]
 
         # ---- Reporte 5: Por categoría ----
+        total_tickets = reporte_data['conteo_estados']['abierto'] + reporte_data['conteo_estados']['en_progreso'] + reporte_data['conteo_estados']['cerrado']
+        reporte_data['total_tickets'] = total_tickets
+        reporte_data['periodo_descripcion'] = ''
+        if fecha_inicio and fecha_fin:
+            reporte_data['periodo_descripcion'] = f"{fecha_inicio.strftime('%d/%m/%Y')} — {fecha_fin.strftime('%d/%m/%Y')}"
+        elif fecha_inicio:
+            reporte_data['periodo_descripcion'] = f"Desde {fecha_inicio.strftime('%d/%m/%Y')}"
+        elif fecha_fin:
+            reporte_data['periodo_descripcion'] = f"Hasta {fecha_fin.strftime('%d/%m/%Y')}"
+
         if categoria_filtro:
             
             categoria_obj = TipoSoporte.todos.filter(id=categoria_filtro).first()
@@ -698,14 +708,78 @@ def reporte_superadmin(request):
                 'cantidad': tickets_base.count(),
             }
         else:
-            reporte_data['conteo_todas_categorias'] = tickets_base.values(
+            raw_categorias = tickets_base.values(
                 'tipo_soporte', 
                 'tipo_soporte__nombre'
             ).annotate(
                 cantidad=Count('id')
             ).order_by('tipo_soporte__nombre')
-            
-            
+            reporte_data['conteo_todas_categorias'] = [
+                {**item, 'porcentaje': round(item['cantidad'] / total_tickets * 100, 1) if total_tickets else 0}
+                for item in raw_categorias
+            ]
+
+        # ---- Reporte 6: Por prioridad ----
+        if hasattr(tickets_base.first(), 'id_prioridad') if tickets_base.exists() else False:
+            prioridades_data = tickets_base.values('id_prioridad', 'id_prioridad__nombre').annotate(
+                cantidad=Count('id')
+            ).order_by('-cantidad')
+            reporte_data['conteo_prioridades'] = [
+                {
+                    'prioridad': p['id_prioridad__nombre'] or 'Sin prioridad',
+                    'cantidad': p['cantidad'],
+                    'porcentaje': round(p['cantidad'] / total_tickets * 100, 1) if total_tickets else 0
+                }
+                for p in prioridades_data if p['id_prioridad']
+            ]
+
+        # ---- Reporte 7: Tickets por usuario ----
+        usuarios_data = tickets_base.values('usuario__username').annotate(
+            cantidad=Count('id')
+        ).order_by('-cantidad')
+        reporte_data['conteo_por_usuario'] = [
+            {
+                'usuario': u['usuario__username'] or 'Sistema',
+                'cantidad': u['cantidad'],
+                'porcentaje': round(u['cantidad'] / total_tickets * 100, 1) if total_tickets else 0
+            }
+            for u in usuarios_data[:15]
+        ]
+
+        # ---- Reporte 8: Métricas adicionales ----
+        tickets_cerrados = tickets_base.filter(id_estado='cerrado')
+        tickets_abiertos = tickets_base.filter(id_estado='abierto')
+        tickets_progreso = tickets_base.filter(id_estado='en_progreso')
+
+        # Tasa de cierre
+        if total_tickets > 0:
+            reporte_data['tasa_cierre'] = round(tickets_cerrados.count() / total_tickets * 100, 1)
+
+        # Tickets sin asignar
+        reporte_data['tickets_sin_asignar'] = tickets_abiertos.filter(asignado_a__isnull=True).count()
+
+        # Tiempo promedio de asignación
+        tickets_con_asignacion = tickets_base.exclude(fecha_asignacion__isnull=True).exclude(fecha_creacion__isnull=True)
+        diff_asignacion = ExpressionWrapper(
+            F('fecha_asignacion') - F('fecha_creacion'),
+            output_field=DurationField()
+        )
+        prom_asignacion = tickets_con_asignacion.annotate(
+            tiempo_asignacion=diff_asignacion
+        ).aggregate(promedio=Avg('tiempo_asignacion'))
+        if prom_asignacion['promedio']:
+            total_seg = prom_asignacion['promedio'].total_seconds()
+            if total_seg < 3600:
+                reporte_data['promedio_asignacion'] = f"{int(total_seg // 60)} min"
+            else:
+                reporte_data['promedio_asignacion'] = f"{int(total_seg // 3600)}h {int((total_seg % 3600) // 60)}m"
+
+        # Agregar porcentajes a conteo_todos_motivos
+        if 'conteo_todos_motivos' in reporte_data:
+            total_cerrados = tickets_cerrados.count()
+            for item in reporte_data['conteo_todos_motivos']:
+                item['porcentaje'] = round(item['cantidad'] / total_cerrados * 100, 1) if total_cerrados else 0
+
         # ---- Generar gráfico si se solicitó ----
         if generar_grafico:
             tickets_para_grafico = tickets_base
