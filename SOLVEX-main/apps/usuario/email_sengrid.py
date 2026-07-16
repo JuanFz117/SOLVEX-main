@@ -186,8 +186,8 @@ def enviar_correo_recordatorio(destinatario_email, destinatario_nombre, ticket, 
         'ticket_id': ticket.id,
         'ticket_subject': ticket.motivo,
         'created_date': ticket.fecha_creacion.strftime('%d/%m/%Y %I:%M %p') if ticket.fecha_creacion else 'N/A',
-        'priority': ticket.get_id_prioridad_display() if ticket.id_prioridad else 'No asignada',
-        'priority_color': Tickets.PRIORITY_COLOR_MAP.get(ticket.id_prioridad,Tickets.PRIORITY_COLOR_MAP[None]),
+        'priority': ticket.get_prioridad_display() if ticket.id_prioridad else 'No asignada',
+        'priority_color': Tickets.PRIORITY_COLOR_MAP.get(ticket.id_prioridad_id, Tickets.PRIORITY_COLOR_MAP[None]),
         'ticket_message': ultimo_mensaje_relevante if ultimo_mensaje_relevante else "No hay mensajes recientes del analista.",
         'ticket_url': ticket_url,
         'tiempo_inactivo': tiempo_inactivo,
@@ -278,40 +278,11 @@ def procesar_recordatorios_tickets():
         logger.debug(f"Ticket ID: {ticket.id} - Limite de tiempo para recordatorio: {limite_tiempo}")
 
         if ultima_actividad_fecha and ultima_actividad_fecha < limite_tiempo:
-            """
-            diferencia = ahora - ultima_actividad_fecha
-            horas_inactivo = int(diferencia.total_seconds() // 3600)
-            tiempo_mensaje = f"{horas_inactivo} horas"
-            """
-
             logger.info(f"Ticket ID: {ticket.id} - CALIFICA para recordatorio...")
             destinatario_email = None
             destinatario_nombre = None
             es_para_admin = False
             mensaje_para_plantilla = ultimo_mensaje_texto
-            
-            
-    # tiempo_inactivo ya no se calcula, se pasa el default "8 horas" del parámetro
-            
-            """
-            if horas_inactivo < 24:
-                tiempo_mensaje = f"{horas_inactivo} horas"
-            elif horas_inactivo < 48:
-                dias = horas_inactivo // 24
-                horas_restantes = horas_inactivo % 24
-                if horas_restantes > 0:
-                    tiempo_mensaje = f"{dias} día y {horas_restantes} horas"
-                else:
-                    tiempo_mensaje = f"{dias} día"
-            else:
-                dias = horas_inactivo // 24
-                horas_restantes = horas_inactivo % 24
-                if horas_restantes > 0:
-                    tiempo_mensaje = f"{dias} días y {horas_restantes} horas"
-                else:
-                    tiempo_mensaje = f"{dias} días"
-
-            """
             if ultimo_comentarista_fue_colaborador:
                 # RECORDATORIO PARA EL ADMIN ASIGNADO
                 if ticket.asignado_a and ticket.asignado_a.email:

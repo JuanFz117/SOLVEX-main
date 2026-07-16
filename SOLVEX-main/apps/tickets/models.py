@@ -1,5 +1,5 @@
 from django.db import models
-from datetime import datetime
+from django.utils import timezone
 from django.conf import settings
 from django.db.models import Q, Count, Case, When, IntegerField
 
@@ -217,14 +217,14 @@ class Tickets(models.Model):
     # --- Lógica de Negocio---
     
     def asignar_ticket(self, admin_user):
-        self.fecha_asignacion = datetime.now()
-        self.id_estado = Ticket_estado.objects.get(id_estado='en_progreso')  # ← objeto FK
+        self.fecha_asignacion = timezone.now()
+        self.id_estado = Ticket_estado.objects.get(id_estado='en_progreso')
         self.asignado_a = admin_user
         self.save()
 
     def cerrar_ticket(self, motivo_obj):
-        self.fecha_cierre = datetime.now()
-        self.id_estado = Ticket_estado.objects.get(id_estado='cerrado')  # ← objeto FK
+        self.fecha_cierre = timezone.now()
+        self.id_estado = Ticket_estado.objects.get(id_estado='cerrado')
         self.motivo_cierre = motivo_obj
         self.save()
         
@@ -255,7 +255,11 @@ class Tickets(models.Model):
             'usuario_username': self.usuario.username if self.usuario else 'Sistema',
             'tipo_soporte': self.tipo_soporte.nombre,
             'estado_display': self.get_estado_display(),
+            'estado_value': self.id_estado_id,
+            'prioridad_display': self.get_prioridad_display(),
+            'prioridad_value': self.id_prioridad_id,
             'fecha_creacion': self.fecha_creacion.isoformat(),
+            'url_detalle_admin': reverse('tickets:admin_ticket_detail', kwargs={'ticket_id': self.id}),
         }
 
     # --- MÉTODOS DE CLASE PARA REPORTES Y DASHBOARDS ---
