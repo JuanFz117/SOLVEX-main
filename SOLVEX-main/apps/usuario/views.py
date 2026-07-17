@@ -28,6 +28,19 @@ import matplotlib.pyplot as plt
 import numpy as np
 matplotlib.use('Agg')
 
+import os
+
+
+def logo_base64(nombre='SOLVEX_HD.png'):
+    ruta = os.path.join(settings.BASE_DIR, 'static', 'images', nombre)
+    if os.path.exists(ruta):
+        with open(ruta, 'rb') as f:
+            return f'data:image/png;base64,{base64.b64encode(f.read()).decode("utf-8")}'
+    return None
+
+
+
+
 from .forms import CambiarContraseñaForm
 from apps.usuario.models import Usuario
 from apps.usuario.email_sengrid import enviar_correo_notificacion
@@ -715,7 +728,11 @@ def reporte_superadmin(request):
                 cantidad=Count('id')
             ).order_by('tipo_soporte__nombre')
             reporte_data['conteo_todas_categorias'] = [
-                {**item, 'porcentaje': round(item['cantidad'] / total_tickets * 100, 1) if total_tickets else 0}
+                {
+                    'nombre': item['tipo_soporte__nombre'] or f"ID {item['tipo_soporte']}",
+                    'cantidad': item['cantidad'],
+                    'porcentaje': round(item['cantidad'] / total_tickets * 100, 1) if total_tickets else 0,
+                }
                 for item in raw_categorias
             ]
 
@@ -794,6 +811,7 @@ def reporte_superadmin(request):
         # ---- Renderizar a PDF ----
         context['reporte_data'] = reporte_data
         context['grafico_mensual_b64'] = grafico_mensual_b64
+        context['logo_b64'] = logo_base64()
 
         html_string = render_to_string('superadmin/reporte_template.html', context)
         try:
@@ -812,33 +830,20 @@ def reporte_superadmin(request):
 
 
 # ================================================================
-# FUNCIÓN DE GENERACIÓN DE GRÁFICOS
+# FUNCIÓN DE GENERACIÓN DE GRÁFICOS (MODERNO)
 # ================================================================
-# Se mantiene en views.py porque es lógica de presentación,
-# no de negocio. Genera un dashboard visual con matplotlib
-# que se convierte a base64 para embeber en el PDF.
+# Paleta Nord/Tailwind: colores sobrios y profesionales.
+# Sin fondo gris, sin grid pesado, tipografía limpia.
 # ================================================================
 
-def generar_grafico_mensual(tickets_filtrados, titulo='Dashboard de Tickets por Estado'):
-    """
-    Genera un dashboard con gráfico de donut, barras horizontales
-    y línea de tendencia mensual. Retorna la imagen en base64
-    para embeber directamente en el PDF del reporte.
-
-    Args:
-        tickets_filtrados: QuerySet de tickets a graficar
-        titulo: Título del dashboard
-
-    Returns:
-        String base64 de la imagen o None si no hay datos
-    """
-    COLORES_ESTADO = {
-        'abierto': '#dc3545',
-        'en_progreso': '#ffc107',
-        'cerrado': '#28a745',
-        'default': '#6c757d'
+def generar_grafico_mensual(tickets_filtrados, titulo='Dashboard de Tickets'):
+    COLORES = {
+        'abierto': '#EF4444',
+        'en_progreso': '#F59E0B',
+        'cerrado': '#10B981',
+        'default': '#94A3B8',
     }
-    NOMBRES_ESTADO = {
+    NOMBRES = {
         'abierto': 'Abierto',
         'en_progreso': 'En Progreso',
         'cerrado': 'Cerrado',
@@ -847,63 +852,85 @@ def generar_grafico_mensual(tickets_filtrados, titulo='Dashboard de Tickets por 
     if not tickets_filtrados.exists():
         return None
 
-    conteo_estados = {
+    conteo = {
         'abierto': tickets_filtrados.filter(id_estado='abierto').count(),
         'en_progreso': tickets_filtrados.filter(id_estado='en_progreso').count(),
-        'cerrado': tickets_filtrados.filter(id_estado='cerrado').count()
+        'cerrado': tickets_filtrados.filter(id_estado='cerrado').count(),
     }
-    conteo_estados = {k: v for k, v in conteo_estados.items() if v > 0}
-
-    if not conteo_estados:
+    conteo = {k: v for k, v in conteo.items() if v > 0}
+    if not conteo:
         return None
 
-    plt.style.use('ggplot')
-    fig = plt.figure(figsize=(15, 12))
-    gs = fig.add_gridspec(2, 2, height_ratios=[1, 1.5], hspace=0.4, wspace=0.3)
+    plt.rcParams.update({
+        'font.family': 'sans-serif',
+        'font.size': 9,
+        'axes.facecolor': 'white',
+        'figure.facecolor': 'white',
+        'axes.edgecolor': '#E2E8F0',
+        'axes.grid': False,
+        'grid.color': '#F1F5F9',
+        'grid.alpha': 1,
+        'xtick.color': '#64748B',
+        'ytick.color': '#64748B',
+        'text.color': '#1E293B',
+    })
 
-    estados = list(conteo_estados.keys())
-    valores = list(conteo_estados.values())
-    colores_utilizados = [COLORES_ESTADO[estado] for estado in estados]
+    fig = plt.figure(figsize=(12, 7))
+    gs = fig.add_gridspec(2, 2, height_ratios=[1, 1.3], hspace=0.35, wspace=0.45)
+
+    estados = list(conteo.keys())
+    valores = list(conteo.values())
+    colores = [COLORES[e] for e in estados]
     total = sum(valores)
-    porcentajes = [v / total * 100 for v in valores]
+    pcts = [v / total * 100 for v in valores]
 
-    # Panel 1: Gráfico donut
+    # === DONUT ===
     ax1 = fig.add_subplot(gs[0, 0])
-    wedges, _, _ = ax1.pie(
+    wedges, texts, autotexts = ax1.pie(
         valores, labels=None, autopct='%1.1f%%', startangle=90,
-        colors=colores_utilizados,
-        wedgeprops={'width': 0.5, 'edgecolor': 'w', 'linewidth': 2},
-        textprops={'fontsize': 10, 'fontweight': 'bold', 'color': 'white'}
+        colors=colores,
+        wedgeprops={'width': 0.45, 'edgecolor': 'white', 'linewidth': 2.5},
+        textprops={'fontsize': 8, 'color': 'white', 'fontweight': 'bold'},
+        pctdistance=0.75,
     )
-    etiquetas_leyenda = [
-        f'{NOMBRES_ESTADO[e]}: {v} ({p:.1f}%)'
-        for e, v, p in zip(estados, valores, porcentajes)
-    ]
-    ax1.legend(wedges, etiquetas_leyenda, loc='center left',
-        bbox_to_anchor=(0, 0.5), fontsize=9, frameon=True,
-        title='Estados', title_fontsize=10)
-    circle = plt.Circle((0, 0), 0.25, fc='white')
-    ax1.add_artist(circle)
-    ax1.text(0, 0, f'Total\n{total}', ha='center', va='center',
-        fontsize=12, fontweight='bold')
-    ax1.set_title('Distribución por Estado', fontsize=12, fontweight='bold')
+    for t in autotexts:
+        t.set_fontsize(8)
+        t.set_fontweight('bold')
 
-    # Panel 2: Barras horizontales
+    legend_labels = [f'{NOMBRES[e]}  {v}  ({p:.0f}%)' for e, v, p in zip(estados, valores, pcts)]
+    ax1.legend(wedges, legend_labels, loc='center left', bbox_to_anchor=(1.25, 0.5),
+               fontsize=7.5, frameon=False, handletextpad=1.2)
+
+    circle = plt.Circle((0, 0), 0.28, fc='white', ec='#E2E8F0', linewidth=1)
+    ax1.add_artist(circle)
+    ax1.text(0, 0.08, f'{total}', ha='center', va='center', fontsize=18, fontweight='bold', color='#1E293B')
+    ax1.text(0, -0.08, 'Total', ha='center', va='center', fontsize=7, color='#94A3B8')
+    ax1.set_title('Distribución por Estado', fontsize=10, fontweight='bold', pad=10, color='#1E293B')
+
+    # === BARRAS HORIZONTALES ===
     ax2 = fig.add_subplot(gs[0, 1])
     y_pos = np.arange(len(estados))
-    bars = ax2.barh(y_pos, valores, color=colores_utilizados,
-                    height=0.6, edgecolor='white', linewidth=1)
+    bars = ax2.barh(y_pos, valores, height=0.5, color=colores, edgecolor='white', linewidth=1.5, zorder=3)
     ax2.set_yticks(y_pos)
-    ax2.set_yticklabels([NOMBRES_ESTADO[e] for e in estados])
-    for i, (bar, valor, porcentaje) in enumerate(zip(bars, valores, porcentajes)):
-        ax2.text(valor + total * 0.01, i, f'{valor} ({porcentaje:.1f}%)',
-            va='center', fontsize=10, fontweight='bold')
-    ax2.set_xlabel('Cantidad de Tickets', fontsize=10, fontweight='bold')
-    ax2.set_title('Comparativa por Estado', fontsize=12, fontweight='bold')
-    ax2.grid(axis='x', linestyle='--', alpha=0.7)
-    ax2.set_xlim(0, max(valores) * 1.15)
+    ax2.set_yticklabels([NOMBRES[e] for e in estados], fontsize=8.5, color='#475569')
+    ax2.tick_params(axis='y', length=0)
+    ax2.tick_params(axis='x', length=3, colors='#94A3B8')
 
-    # Panel 3: Tendencia mensual
+    max_val = max(valores)
+    for i, (v, p) in enumerate(zip(valores, pcts)):
+        ax2.text(v + max_val * 0.02, i, f'{v}  ({p:.0f}%)', va='center', fontsize=8.5,
+                 fontweight='bold', color='#1E293B')
+
+    ax2.set_xlim(0, max_val * 1.25)
+    ax2.set_xlabel('Cantidad de Tickets', fontsize=8, color='#94A3B8', labelpad=8)
+    ax2.set_title('Comparativa por Estado', fontsize=10, fontweight='bold', pad=10, color='#1E293B')
+    ax2.spines['top'].set_visible(False)
+    ax2.spines['right'].set_visible(False)
+    ax2.spines['left'].set_visible(False)
+    ax2.spines['bottom'].set_color('#E2E8F0')
+    ax2.grid(axis='x', color='#F1F5F9', zorder=0)
+
+    # === LÍNEA DE TIEMPO ===
     ax3 = fig.add_subplot(gs[1, :])
     tickets_con_fecha = tickets_filtrados.filter(fecha_creacion__isnull=False)
 
@@ -918,7 +945,7 @@ def generar_grafico_mensual(tickets_filtrados, titulo='Dashboard de Tickets por 
             key = fecha_actual.strftime('%Y-%m')
             fechas[key] = {
                 'label': fecha_actual.strftime('%b %Y'),
-                'abierto': 0, 'en_progreso': 0, 'cerrado': 0
+                'abierto': 0, 'en_progreso': 0, 'cerrado': 0,
             }
             if fecha_actual.month == 12:
                 fecha_actual = fecha_actual.replace(year=fecha_actual.year + 1, month=1)
@@ -933,56 +960,56 @@ def generar_grafico_mensual(tickets_filtrados, titulo='Dashboard de Tickets por 
             if key in fechas and ticket['id_estado'] in fechas[key]:
                 fechas[key][ticket['id_estado']] += 1
 
-        x_labels = [data['label'] for _, data in sorted(fechas.items())]
-        for estado in ['abierto', 'en_progreso', 'cerrado']:
-            valores_estado = [fechas[k][estado] for k in sorted(fechas.keys())]
-            ax3.plot(x_labels, valores_estado, marker='o', linewidth=2,
-                label=NOMBRES_ESTADO[estado], color=COLORES_ESTADO[estado])
+        x_labels = [d['label'] for _, d in sorted(fechas.items())]
 
-        totales = [
-            sum(fechas[k][e] for e in ['abierto', 'en_progreso', 'cerrado'])
-            for k in sorted(fechas.keys())
-        ]
-        ax3.plot(x_labels, totales, marker='s', linewidth=3,
-                color='black', label='Total')
+        for estado in ['abierto', 'en_progreso', 'cerrado']:
+            vals = [fechas[k][estado] for k in sorted(fechas.keys())]
+            ax3.plot(x_labels, vals, marker='o', linewidth=1.8, markersize=5,
+                     label=NOMBRES[estado], color=COLORES[estado], zorder=3)
+
+        totales = [sum(fechas[k][e] for e in ['abierto', 'en_progreso', 'cerrado']) for k in sorted(fechas.keys())]
+        ax3.plot(x_labels, totales, marker='s', linewidth=2.5, markersize=6,
+                 color='#1E293B', label='Total', zorder=4)
 
         for i, (x, y) in enumerate(zip(x_labels, totales)):
-            ax3.annotate(str(y), (i, y), xytext=(0, 5),
-                textcoords='offset points', ha='center', fontsize=9)
+            ax3.annotate(str(y), (i, y), xytext=(0, 6),
+                         textcoords='offset points', ha='center', fontsize=7.5, color='#1E293B', fontweight='bold')
 
         if len(totales) > 1:
             x_num = np.arange(len(totales))
             z = np.polyfit(x_num, totales, 1)
             p = np.poly1d(z)
-            ax3.plot(x_labels, p(x_num), 'r--', linewidth=1.5,
-                alpha=0.7, label='Tendencia')
-            pendiente = z[0]
-            if abs(pendiente) >= 0.1:
-                tendencia_texto = 'creciente' if pendiente > 0 else 'decreciente'
-                ax3.text(0.02, 0.98,
-                    f'Tendencia {tendencia_texto}: {abs(pendiente):.1f} tickets/mes',
-                    transform=ax3.transAxes, fontsize=9, va='top', ha='left',
-                    bbox=dict(boxstyle='round,pad=0.5', facecolor='yellow', alpha=0.5))
+            ax3.plot(x_labels, p(x_num), '--', linewidth=1.2, alpha=0.5, color='#94A3B8', label='Tendencia', zorder=1)
 
-        ax3.set_xlabel('Mes', fontsize=10, fontweight='bold')
-        ax3.set_ylabel('Cantidad de Tickets', fontsize=10, fontweight='bold')
-        ax3.set_title('Evolución Mensual por Estado', fontsize=12, fontweight='bold')
-        ax3.grid(True, linestyle='--', alpha=0.7)
-        ax3.legend(loc='upper left', fontsize=9)
-        plt.setp(ax3.get_xticklabels(), rotation=45, ha='right', fontsize=9)
+            if abs(z[0]) >= 0.1:
+                direccion = 'creciente' if z[0] > 0 else 'decreciente'
+                ax3.text(0.02, 0.97, f'Tendencia {direccion} ({abs(z[0]):.1f}/mes)',
+                         transform=ax3.transAxes, fontsize=7.5, color='#64748B',
+                         va='top', ha='left')
+
+        ax3.set_xlabel('Mes', fontsize=8, color='#94A3B8', labelpad=8)
+        ax3.set_ylabel('Tickets', fontsize=8, color='#94A3B8', labelpad=8)
+        ax3.set_title('Evolución Mensual', fontsize=10, fontweight='bold', pad=10, color='#1E293B')
+        ax3.spines['top'].set_visible(False)
+        ax3.spines['right'].set_visible(False)
+        ax3.spines['left'].set_color('#E2E8F0')
+        ax3.spines['bottom'].set_color('#E2E8F0')
+        ax3.tick_params(colors='#94A3B8', length=3)
+        ax3.grid(axis='y', color='#F1F5F9', zorder=0)
+        ax3.legend(loc='upper left', bbox_to_anchor=(1.02, 1), fontsize=7.5, frameon=False, labelcolor='#475569')
+        plt.setp(ax3.get_xticklabels(), rotation=30, ha='right', fontsize=7.5)
     else:
-        ax3.text(0.5, 0.5, 'No hay datos con fechas válidas para mostrar tendencia',
-            ha='center', va='center', fontsize=12)
-        ax3.axis('off')
+        ax3.text(0.5, 0.5, 'Sin datos mensuales', ha='center', va='center', fontsize=11, color='#94A3B8')
+        ax3.set_frame_on(False)
+        ax3.tick_params(left=False, bottom=False, labelleft=False, labelbottom=False)
 
-    fig.suptitle(titulo, fontsize=16, fontweight='bold', y=0.98)
+    fig.suptitle(titulo, fontsize=13, fontweight='bold', y=0.97, color='#1E293B')
 
     buf = io.BytesIO()
-    plt.tight_layout(rect=[0, 0, 1, 0.96])
-    plt.savefig(buf, format='png', dpi=120)
+    plt.tight_layout(rect=[0, 0, 1, 0.94])
+    plt.savefig(buf, format='png', dpi=150)
     plt.close(fig)
     buf.seek(0)
-    imagen_base64 = base64.b64encode(buf.getvalue()).decode('utf-8')
+    img = base64.b64encode(buf.getvalue()).decode('utf-8')
     buf.close()
-
-    return f'data:image/png;base64,{imagen_base64}'
+    return f'data:image/png;base64,{img}'

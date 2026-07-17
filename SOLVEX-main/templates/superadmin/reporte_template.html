@@ -40,7 +40,8 @@
         @page :first {
             @top-left { content: none; }
             @top-right { content: none; }
-            margin-top: 2.5cm;
+            @bottom-left { content: none; }
+            @bottom-right { content: none; }
         }
 
         * { box-sizing: border-box; }
@@ -57,43 +58,31 @@
         /* ===== COVER PAGE ===== */
         .cover-page {
             text-align: center;
-            padding-top: 6cm;
+            padding-top: 5cm;
             page-break-after: always;
         }
-        .cover-page .cover-label {
-            font-size: 7pt;
-            letter-spacing: 3px;
-            text-transform: uppercase;
-            color: #999;
-            margin-bottom: 1.5cm;
+        .cover-page img {
+            max-width: 160px;
+            margin-bottom: 2cm;
         }
         .cover-page h1 {
-            font-size: 26pt;
+            font-size: 24pt;
             font-weight: 300;
             color: #1a1a2e;
-            margin: 0 0 0.3cm 0;
+            margin: 0 0 0.5cm 0;
             padding: 0;
             border: none;
-            letter-spacing: 1px;
+            letter-spacing: 0.5px;
         }
-        .cover-page .cover-subtitle {
-            font-size: 12pt;
-            font-weight: 300;
-            color: #666;
-            margin-bottom: 1cm;
+        .cover-page .cover-period {
+            font-size: 9pt;
+            color: #64748b;
+            margin-bottom: 0.3cm;
         }
-        .cover-page .cover-divider {
-            width: 60px;
-            height: 3px;
-            background: #1a1a2e;
-            margin: 0.8cm auto;
-        }
-        .cover-page .cover-meta {
+        .cover-page .cover-date {
             font-size: 8pt;
-            color: #888;
-            margin-top: 1cm;
+            color: #94a3b8;
         }
-        .cover-page .cover-meta p { margin: 2px 0; }
 
         /* ===== TYPOGRAPHY ===== */
         h1, h2, h3, h4 {
@@ -107,7 +96,7 @@
             margin-bottom: 0.4cm;
             page-break-before: always;
         }
-        h1:first-of-type { page-break-before: avoid; }
+        h1:first-of-type { page-break-before: avoid; margin-top: 0; }
         h2 {
             font-size: 12pt;
             margin-top: 0.8cm;
@@ -228,12 +217,17 @@
         }
 
         /* ===== CHART ===== */
+        .chart-section {
+            page-break-inside: avoid;
+        }
         .chart-container {
             text-align: center;
             margin: 0.5cm 0;
         }
         .chart-container img {
             max-width: 100%;
+            max-height: 11cm;
+            width: auto;
             height: auto;
             border: 1px solid #e8e8e8;
             border-radius: 3px;
@@ -261,19 +255,14 @@
 
 <!-- ===== COVER PAGE ===== -->
 <div class="cover-page">
-    <div class="cover-label">SOLVEX — Sistema de Tickets</div>
+    {% if logo_b64 %}
+    <img src="{{ logo_b64 }}" alt="SOLVEX">
+    {% endif %}
     <h1>{{ titulo|default:"Reporte de Tickets" }}</h1>
     {% if reporte_data.periodo_descripcion %}
-    <div class="cover-subtitle">{{ reporte_data.periodo_descripcion }}</div>
+    <div class="cover-period">{{ reporte_data.periodo_descripcion }}</div>
     {% endif %}
-    <div class="cover-divider"></div>
-    <div class="cover-meta">
-        <p><strong>Generado:</strong> {{ fecha_hoy|date:"l, d \d\e F \d\e Y" }}</p>
-        <p><strong>Por:</strong> {{ superadmin_user.get_full_name|default:superadmin_user.username }}</p>
-        {% if reporte_data.total_tickets is not None %}
-        <p><strong>Total Tickets:</strong> {{ reporte_data.total_tickets }}</p>
-        {% endif %}
-    </div>
+    <div class="cover-date">{{ fecha_hoy|date:"d/m/Y" }}</div>
 </div>
 
 <!-- ===== FILTERS ===== -->
@@ -425,7 +414,7 @@
     <tbody>
         {% for item in reporte_data.conteo_todas_categorias %}
         <tr>
-            <td>{{ item.tipo_soporte }}</td>
+            <td>{{ item.nombre }}</td>
             <td>{{ item.cantidad }}</td>
             <td>{{ item.porcentaje }}%</td>
         </tr>
@@ -480,10 +469,12 @@
 
 <!-- ===== SECTION 7: GRÁFICO ===== -->
 {% if grafico_mensual_b64 %}
-<h2>Estadísticas Mensuales</h2>
-<p class="section-desc">Evolución de tickets en los últimos 6 meses.</p>
-<div class="chart-container">
-    <img src="{{ grafico_mensual_b64 }}" alt="Gráfico de Tickets Mensuales">
+<div class="chart-section">
+    <h2 style="page-break-after: avoid;">Estadísticas Mensuales</h2>
+    <p class="section-desc">Evolución de tickets en los últimos 6 meses.</p>
+    <div class="chart-container">
+        <img src="{{ grafico_mensual_b64 }}" alt="Gráfico de Tickets Mensuales" style="max-width: 100%; max-height: 11cm; width: auto; height: auto;">
+    </div>
 </div>
 {% endif %}
 
