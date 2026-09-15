@@ -76,18 +76,43 @@ def index(request):
 
 @login_required
 def tickets_page(request):
-    """Vista para la página de tickets resueltos."""
+    """Vista para la página de tickets del colaborador con filtros."""
     usuario_actual = request.user
     
-    tickets_cerrados = Tickets.objects.cerrados_por_usuario(usuario_actual)
-    posts, current_page, paginas = get_paginated_queryset(tickets_cerrados, request, per_page=4)
+    tickets = Tickets.objects.filter(usuario=usuario_actual)
+    
+    estado = request.GET.get('estado', 'abiertos')
+    if estado == 'abiertos':
+        tickets = tickets.filter(id_estado__id_estado__in=['abierto', 'en_progreso'])
+    elif estado == 'cerrados':
+        tickets = tickets.filter(id_estado__id_estado='cerrado')
+    
+    q = request.GET.get('q', '')
+    if q:
+        if q.isdigit():
+            tickets = tickets.filter(id=int(q))
+        else:
+            tickets = tickets.filter(motivo__icontains=q)
+    
+    fecha_desde = request.GET.get('fecha_desde', '')
+    fecha_hasta = request.GET.get('fecha_hasta', '')
+    if fecha_desde:
+        tickets = tickets.filter(fecha_creacion__gte=fecha_desde)
+    if fecha_hasta:
+        tickets = tickets.filter(fecha_creacion__lte=f'{fecha_hasta} 23:59:59')
+    
+    tickets = tickets.order_by('-fecha_creacion')
+    posts, current_page, paginas = get_paginated_queryset(tickets, request, per_page=10)
     
     return render(request, 'tickets.html', {
-        'posts2': posts,
-        'paginas2': paginas,
-        'current_page2': current_page,
+        'posts': posts,
+        'paginas': paginas,
+        'current_page': current_page,
         'colaborador': usuario_actual,
-        'tickets_generales2': Tickets.TICKET_CERRADO_HEADERS
+        'estado_actual': estado,
+        'q': q,
+        'fecha_desde': fecha_desde,
+        'fecha_hasta': fecha_hasta,
     })
 
 
@@ -102,7 +127,7 @@ def ticket_detalle(request, id: int):
         'colaborador': usuario_actual,
         'ticket': ticket,
         'comentarios': ticket.Comentarios.all().order_by('hora_comentario'),
-        'tickets_generales3': Tickets.TICKET_DETALLE_HEADERS
+        'tickets_generales3': Tickets.TICKET_DETALLE_HEADERS,
     })
 
 

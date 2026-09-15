@@ -330,7 +330,7 @@
             <div class="message-time">{{ ticket.fecha_creacion }}</div>
         </div>
         
-        {% for comentario in ticket.Comentarios.all %}
+        {% for comentario in ticket.Comentarios.all|dictsort:"hora_comentario" %}
         <div class="message {% if comentario.autor == admin_user %}message-user{% elif comentario.autor is None %}message-system{% else %}message-other{% endif %}">
             <div class="message-header">
                 {% if comentario.autor is None %}
@@ -511,6 +511,7 @@
         const commentForm = document.getElementById('commentForm');
         const commentInput = document.getElementById('coment-input');
         const sendButton = commentForm ? commentForm.querySelector('.send-button') : null;
+
         const adjuntoFileInput = document.getElementById('adjuntoFile');
         const adjuntoButton = document.getElementById('adjuntoButton');
         const popup = document.getElementById('popup-message');

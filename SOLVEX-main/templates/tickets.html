@@ -1,7 +1,11 @@
 {% extends "base.html" %}
 {% load static %}
 
-{% block title %}SOLVEX - Tickets Resueltos{% endblock %}
+{% block title %}SOLVEX - Tickets{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+{% endblock %}
 
 {% block sidebar_nav %}
 <div class="nav flex-column">
@@ -13,172 +17,166 @@
         <i class="bi bi-ticket"></i>
         <span>Creación de Tickets</span>
     </a>
-    <a href="{% url 'tickets:tickets_resueltos' %}" class="nav-link active">
-        <i class="bi bi-check-circle"></i>
-        <span>Tickets Resueltos</span>
+    <a href="{% url 'tickets:tickets_page' %}" class="nav-link active">
+        <i class="bi bi-card-list"></i>
+        <span>Tickets</span>
     </a>
 </div>
 {% endblock %}
 
-{% block page_title %}Tickets Resueltos{% endblock %}
+{% block page_title %}Tickets{% endblock %}
 
 {% block content %}
 <div class="card-custom">
     <div class="card-custom-header">
-        Tickets Resueltos
+        <div class="filter-chips-row">
+            <a href="?estado=abiertos{% if q %}&q={{ q }}{% endif %}{% if fecha_desde %}&fecha_desde={{ fecha_desde }}{% endif %}{% if fecha_hasta %}&fecha_hasta={{ fecha_hasta }}{% endif %}"
+               class="filter-chip {% if estado_actual == 'abiertos' %}active{% endif %}">
+                <i class="bi bi-envelope-open"></i>
+                <span>Abiertos</span>
+            </a>
+            <a href="?estado=cerrados{% if q %}&q={{ q }}{% endif %}{% if fecha_desde %}&fecha_desde={{ fecha_desde }}{% endif %}{% if fecha_hasta %}&fecha_hasta={{ fecha_hasta }}{% endif %}"
+               class="filter-chip {% if estado_actual == 'cerrados' %}active{% endif %}">
+                <i class="bi bi-check-circle"></i>
+                <span>Cerrados</span>
+            </a>
+            <a href="?estado=todos{% if q %}&q={{ q }}{% endif %}{% if fecha_desde %}&fecha_desde={{ fecha_desde }}{% endif %}{% if fecha_hasta %}&fecha_hasta={{ fecha_hasta }}{% endif %}"
+               class="filter-chip {% if estado_actual == 'todos' %}active{% endif %}">
+                <i class="bi bi-list-ul"></i>
+                <span>Todos</span>
+            </a>
+        </div>
     </div>
     <div class="card-custom-body">
-        <div class="mb-4 position-relative">
-            <input type="text" id="searchInput" placeholder="Buscar Ticket..."
-                   class="form-control form-control-lg ps-4 pe-5">
-            <i class="bi bi-search position-absolute end-0 top-50 translate-middle-y me-3 text-muted" style="font-size: 1.2rem;"></i>
-        </div>
+        <form method="GET" action="{% url 'tickets:tickets_page' %}" class="filter-form-row">
+            <div class="filter-search-wrap">
+                <i class="bi bi-search"></i>
+                <input type="text" name="q" class="filter-search-input" placeholder="Buscar por ID o motivo..." value="{{ q }}">
+            </div>
+            <div class="filter-date-wrap">
+                <i class="bi bi-calendar3"></i>
+                <input type="text" name="fecha_desde" class="filter-date-input datepicker" placeholder="Desde" value="{{ fecha_desde }}" autocomplete="off">
+            </div>
+            <div class="filter-date-wrap">
+                <i class="bi bi-calendar3"></i>
+                <input type="text" name="fecha_hasta" class="filter-date-input datepicker" placeholder="Hasta" value="{{ fecha_hasta }}" autocomplete="off">
+            </div>
+            <div class="filter-btns">
+                <button type="submit" class="btn btn-solvex btn-solvex-primary">
+                    <i class="bi bi-funnel me-1"></i>Filtrar
+                </button>
+                <a href="{% url 'tickets:tickets_page' %}" class="btn btn-outline-secondary">
+                    <i class="bi bi-x-circle me-1"></i>Limpiar
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
 
+<div class="card-custom mt-3">
+    <div class="card-custom-header">
+        <h5 class="mb-0"><i class="bi bi-table me-2"></i>Resultados</h5>
+    </div>
+    <div class="card-custom-body p-0">
         <div class="table-responsive">
             <table class="table table-solvex table-hover">
                 <thead>
                     <tr>
-                        {% for value2 in tickets_generales2 %}
-                        <th>
-                            <span class="d-flex align-items-center text-primary" data-field="{{ value2 }}">
-                                {{ value2 }}
-                            </span>
-                        </th>
-                        {% endfor %}
+                        <th>ID</th>
+                        <th>Motivo</th>
+                        <th class="d-none d-lg-table-cell">Tipo Soporte</th>
+                        <th>Estado</th>
+                        <th class="d-none d-md-table-cell">Prioridad</th>
+                        <th class="d-none d-md-table-cell">Fecha</th>
                     </tr>
                 </thead>
                 <tbody id="ticketTableBody">
-                    {% for ticket2 in posts2 %}
-                        <tr>
-                            <td>
-                                <a href="{% url 'tickets:ticket_detalle' ticket2.id %}" class="text-primary text-decoration-none">{{ ticket2.id }}</a>
-                            </td>
-                            <td>{{ ticket2.motivo }}</td>
-                            <td>{{ ticket2.tipo_soporte }}</td>
-                            <td>
-                                <span class="badge-estado 
-                                    {% if ticket2.id_estado.id_estado == 'abierto' %}abierto
-                                    {% elif ticket2.id_estado.id_estado == 'en_progreso' %}en_progreso
-                                    {% elif ticket2.id_estado.id_estado == 'cerrado' %}cerrado
-                                    {% else %}bg-primary{% endif %}">
-
-                                    {% if ticket2.id_estado.id_estado == 'abierto' %}
-                                        <i class="bi bi-exclamation-circle me-1"></i>
-                                    {% elif ticket2.id_estado.id_estado == 'en_progreso' %}
-                                        <i class="bi bi-hourglass-split me-1"></i>
-                                    {% elif ticket2.id_estado.id_estado == 'cerrado' %}
-                                        <i class="bi bi-check-circle me-1"></i>
-                                    {% endif %}
-
-                                    {{ ticket2.id_estado.nombre|title }}
-                                </span>
-                            </td>
-                            <td>{{ ticket2.fecha_creacion }}</td>
-                            <td>{{ ticket2.fecha_cierre }}</td>
-                        </tr>
+                    {% for ticket in posts %}
+                    <tr data-url="{% url 'tickets:ticket_detalle' ticket.id %}">
+                        <td>
+                            <a href="{% url 'tickets:ticket_detalle' ticket.id %}" class="text-primary text-decoration-none fw-bold">{{ ticket.id }}</a>
+                        </td>
+                        <td>{{ ticket.motivo }}</td>
+                        <td class="d-none d-lg-table-cell">{{ ticket.tipo_soporte }}</td>
+                        <td>
+                            {% with estado=ticket.id_estado.id_estado %}
+                            <span class="badge-estado {{ estado }}">
+                                {% if estado == 'abierto' %}
+                                    <i class="bi bi-exclamation-circle me-1"></i>
+                                {% elif estado == 'en_progreso' %}
+                                    <i class="bi bi-hourglass-split me-1"></i>
+                                {% elif estado == 'cerrado' %}
+                                    <i class="bi bi-check-circle me-1"></i>
+                                {% endif %}
+                                {{ ticket.id_estado.nombre|title }}
+                            </span>
+                            {% endwith %}
+                        </td>
+                        <td class="d-none d-md-table-cell">
+                            {% with prioridad=ticket.id_prioridad.id_prioridad %}
+                            {% if prioridad == 'alta' %}
+                                <span class="badge-prioridad alta"><i class="bi bi-exclamation-triangle-fill me-1"></i>Alta</span>
+                            {% elif prioridad == 'media' %}
+                                <span class="badge-prioridad media"><i class="bi bi-dash-circle-fill me-1"></i>Media</span>
+                            {% elif prioridad == 'baja' %}
+                                <span class="badge-prioridad baja"><i class="bi bi-arrow-down-circle-fill me-1"></i>Baja</span>
+                            {% else %}
+                                <span class="badge bg-secondary">N/A</span>
+                            {% endif %}
+                            {% endwith %}
+                        </td>
+                        <td class="d-none d-md-table-cell">{{ ticket.fecha_creacion|date:"d/m/Y, P" }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" class="text-center py-4 text-muted">No hay tickets registrados.</td>
+                    </tr>
                     {% endfor %}
                 </tbody>
             </table>
-
-            <nav aria-label="Paginación de tickets" class="mt-4">
-                <ul class="pagination pagination-solvex justify-content-center">
-                    {% if posts2.has_previous %}
-                    <li class="page-item">
-                        <a class="page-link" href="?page=1" aria-label="Primera">
-                            <span aria-hidden="true">&laquo;&laquo;</span>
-                            <span class="visually-hidden">Primera</span>
-                        </a>
-                    </li>
-                    <li class="page-item">
-                        <a class="page-link" href="?page={{ posts2.previous_page_number }}" aria-label="Anterior">
-                            <span aria-hidden="true">&laquo;</span>
-                            <span class="visually-hidden">Anterior</span>
-                        </a>
-                    </li>
-                    {% else %}
-                    <li class="page-item disabled">
-                        <span class="page-link">&laquo;&laquo;</span>
-                    </li>
-                    <li class="page-item disabled">
-                        <span class="page-link">&laquo;</span>
-                    </li>
-                    {% endif %}
-
-                    <li class="page-item">
-                        <span class="page-link bg-transparent text-primary">
-                            Página {{ posts2.number }} de {{ posts2.paginator.num_pages }}
-                        </span>
-                    </li>
-
-                    {% if posts2.has_next %}
-                    <li class="page-item">
-                        <a class="page-link" href="?page={{ posts2.next_page_number }}" aria-label="Siguiente">
-                            <span aria-hidden="true">&raquo;</span>
-                            <span class="visually-hidden">Siguiente</span>
-                        </a>
-                    </li>
-                    <li class="page-item">
-                        <a class="page-link" href="?page={{ posts2.paginator.num_pages }}" aria-label="Última">
-                            <span aria-hidden="true">&raquo;&raquo;</span>
-                            <span class="visually-hidden">Última</span>
-                        </a>
-                    </li>
-                    {% else %}
-                    <li class="page-item disabled">
-                        <span class="page-link">&raquo;</span>
-                    </li>
-                    <li class="page-item disabled">
-                        <span class="page-link">&raquo;&raquo;</span>
-                    </li>
-                    {% endif %}
-                </ul>
-            </nav>
         </div>
+
+        {% if posts.paginator.num_pages > 1 %}
+        <nav aria-label="Paginación" class="mt-4">
+            <ul class="pagination pagination-solvex justify-content-center">
+                {% if posts.has_previous %}
+                <li class="page-item"><a class="page-link" href="?page=1&estado={{ estado_actual }}&q={{ q }}&fecha_desde={{ fecha_desde }}&fecha_hasta={{ fecha_hasta }}">&laquo;&laquo;</a></li>
+                <li class="page-item"><a class="page-link" href="?page={{ posts.previous_page_number }}&estado={{ estado_actual }}&q={{ q }}&fecha_desde={{ fecha_desde }}&fecha_hasta={{ fecha_hasta }}">&laquo;</a></li>
+                {% endif %}
+                <li class="page-item disabled"><span class="page-link">Página {{ posts.number }} de {{ posts.paginator.num_pages }}</span></li>
+                {% if posts.has_next %}
+                <li class="page-item"><a class="page-link" href="?page={{ posts.next_page_number }}&estado={{ estado_actual }}&q={{ q }}&fecha_desde={{ fecha_desde }}&fecha_hasta={{ fecha_hasta }}">&raquo;</a></li>
+                <li class="page-item"><a class="page-link" href="?page={{ posts.paginator.num_pages }}&estado={{ estado_actual }}&q={{ q }}&fecha_desde={{ fecha_desde }}&fecha_hasta={{ fecha_hasta }}">&raquo;&raquo;</a></li>
+                {% endif %}
+            </ul>
+        </nav>
+        {% endif %}
     </div>
 </div>
 {% endblock %}
 
 {% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
 <script>
-    document.addEventListener('DOMContentLoaded', function() {
-        const searchInput = document.getElementById('searchInput');
-        const tableRows = document.querySelectorAll('#ticketTableBody tr');
-
-        if (searchInput) {
-            searchInput.addEventListener('keyup', function() {
-                const searchTerm = searchInput.value.toLowerCase();
-
-                tableRows.forEach(row => {
-                    let found = false;
-                    const cells = row.querySelectorAll('td');
-
-                    cells.forEach(cell => {
-                        if (cell.textContent.toLowerCase().includes(searchTerm)) {
-                            found = true;
-                        }
-                    });
-
-                    if (found) {
-                        row.style.display = '';
-                    } else {
-                        row.style.display = 'none';
-                    }
-                });
-            });
-        }
-
-        var tbody = document.getElementById('ticketTableBody');
-        if (tbody) {
-            tbody.addEventListener('dblclick', function(e) {
-                var row = e.target.closest('tr');
-                if (row) {
-                    var link = row.querySelector('td:first-child a');
-                    if (link) {
-                        window.location.href = link.getAttribute('href');
-                    }
-                }
-            });
-        }
+document.addEventListener('DOMContentLoaded', function() {
+    flatpickr('.datepicker', {
+        dateFormat: 'Y-m-d',
+        allowInput: true,
+        locale: 'es'
     });
+
+    var tbody = document.getElementById('ticketTableBody');
+    if (tbody) {
+        tbody.addEventListener('dblclick', function(e) {
+            var row = e.target.closest('tr');
+            if (row) {
+                var url = row.getAttribute('data-url');
+                if (url) {
+                    window.location.href = url;
+                }
+            }
+        });
+    }
+});
 </script>
 {% endblock %}

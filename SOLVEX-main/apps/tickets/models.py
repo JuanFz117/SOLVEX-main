@@ -304,6 +304,57 @@ class Tickets(models.Model):
             'Prioridades': Ticket_prioridad.objects.all(),
         }
 
+    @staticmethod
+    def contar_no_leidos(ticket, usuario):
+        lectura = Ticket_usuario_leido.objects.filter(
+            ticket=ticket, usuario=usuario
+        ).first()
+        desde = lectura.ultimo_leido if lectura else ticket.fecha_creacion
+        return Ticket_comentarios.objects.filter(
+            id_ticket=ticket,
+            autor__isnull=False,
+            hora_comentario__gt=desde
+        ).exclude(autor=usuario).count()
+
+    @staticmethod
+    def marcar_como_leidos(ticket, usuario):
+        from django.utils import timezone
+        Ticket_usuario_leido.objects.update_or_create(
+            ticket=ticket,
+            usuario=usuario,
+            defaults={'ultimo_leido': timezone.now()}
+        )
+
+    @staticmethod
+    def total_no_leidos(usuario):
+        tickets = Tickets.objects.filter(
+            Q(usuario=usuario) | Q(asignado_a=usuario)
+        ).distinct()
+        total = 0
+        for ticket in tickets:
+            total += Tickets.contar_no_leidos(ticket, usuario)
+        return total
+
+    @staticmethod
+    def tickets_con_no_leidos(usuario, tickets_qs=None):
+        if tickets_qs is None:
+            tickets_qs = Tickets.objects.filter(
+                Q(usuario=usuario) | Q(asignado_a=usuario)
+            ).distinct()
+        return {
+            t.id for t in tickets_qs
+            if Tickets.contar_no_leidos(t, usuario) > 0
+        }
+
+    @staticmethod
+    def obtener_ultimo_leido(ticket, usuario):
+        lectura = Ticket_usuario_leido.objects.filter(
+            ticket=ticket, usuario=usuario
+        ).first()
+        if lectura:
+            return lectura.ultimo_leido
+        return ticket.fecha_creacion
+
 
 # ==============================================================================
 # 5. HISTORIAL DE COMENTARIOS
@@ -332,3 +383,21 @@ class Ticket_comentarios(models.Model):
 
     def puede_ser_editado_por(self, usuario):
         return self.autor == usuario
+
+
+# ==============================================================================
+# 6. LECTURA DE MENSAJES (No Leídos)
+# ==============================================================================
+
+class Ticket_usuario_leido(models.Model):
+    ticket = models.ForeignKey(Tickets, on_delete=models.CASCADE, related_name='lecturas')
+    usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    ultimo_leido = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        unique_together = ('ticket', 'usuario')
+        verbose_name = 'Lectura de Ticket'
+        verbose_name_plural = 'Lecturas de Tickets'
+
+    def __str__(self):
+        return f'{self.usuario.username} leyó ticket {self.ticket.id}'

@@ -176,8 +176,8 @@
     <a href="{% url 'tickets:index' %}" class="nav-link">
         <i class="bi bi-ticket me-2"></i>Creación de Tickets
     </a>
-    <a href="{% url 'tickets:tickets_resueltos' %}" class="nav-link">
-        <i class="bi bi-check-circle me-2"></i>Tickets Resueltos
+    <a href="{% url 'tickets:tickets_page' %}" class="nav-link">
+        <i class="bi bi-card-list me-2"></i>Tickets
     </a>
 </div>
 {% endblock %}
@@ -296,7 +296,7 @@
                     <div class="message-time">{{ ticket.fecha_creacion }}</div>
                 </div>
 
-                {% for comentario in ticket.Comentarios.all %}
+                {% for comentario in ticket.Comentarios.all|dictsort:"hora_comentario" %}
                 <div class="message {% if comentario.autor == colaborador %}message-user{% elif comentario.autor is None %}message-system{% else %}message-other{% endif %}">
                     <div class="message-header">
                         {% if comentario.autor is None %}
@@ -384,6 +384,7 @@
         // --- CONFIGURACIÓN INICIAL DEL CHAT ---
         const ticketId = "{{ ticket.id }}";
         const currentUserUsername = "{{ colaborador.username|escapejs }}"; // Usuario final
+
         const ticketCurrentStatus = "{{ ticket.get_id_estado_display }}";
         let ticketCurrentStatusValue = "{{ ticket.id_estado }}"; // Hacer variable para actualizaciones
 

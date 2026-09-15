@@ -14,7 +14,7 @@ SECRET_KEY = os.environ.get('SECRET_KEY')
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.environ.get('DEBUG', 'False').lower() in ('true', '1', 't')
 
-ALLOWED_HOSTS = ['192.168.15.215', 'localhost', '127.0.0.1', '0.0.0.0']
+ALLOWED_HOSTS = ['192.168.15.215', 'localhost', '127.0.0.1', '0.0.0.0','192.168.0.182']
 SITE_URL = 'http://localhost:8000'
 
 
@@ -69,16 +69,12 @@ WSGI_APPLICATION = 'Mesa_de_Ayuda.wsgi.application'
 ASGI_APPLICATION = 'Mesa_de_Ayuda.asgi.application'
 
 
-# CONFIGURACIÓN DE CHANNELS
+# Para producción, usar Redis:
 CHANNEL_LAYERS = {
     'default': {
-        # Configuración para desarrollo (en memoria)
-        #'BACKEND': 'channels.layers.InMemoryChannelLayer',
-        
-        # Para producción, usar Redis:
         'BACKEND': 'channels_redis.core.RedisChannelLayer',
         'CONFIG': {
-            "hosts": [('127.0.0.1', 6379)],
+            "hosts": [('192.168.0.182', 6379)]
         },
     },
 }
@@ -95,24 +91,24 @@ CHANNEL_LAYERS = {
 #     },
 # }
 
-#DATABASES = {
-#    'default': {
-#        'ENGINE': 'django.db.backends.sqlite3',
-#        'NAME': BASE_DIR / 'test_temp.db',
-#    }
-#}
-# Para usar MySQL en producción/configuración local:
-
 DATABASES = {
-     'default': {
-         'ENGINE': 'django.db.backends.mysql',
-         'NAME': os.environ.get('DB_NAME', 'helpdesk'),
-         'USER': os.environ.get('DB_USER', 'root'),
-         'PASSWORD': os.environ.get('DB_PASSWORD', ''),
-         'HOST': os.environ.get('DB_HOST', 'localhost'),
-         'PORT': os.environ.get('DB_PORT', '3307'),
-     }
- }
+    'default': {
+        'ENGINE': 'django.db.backends.mysql',
+        'NAME': os.environ.get('DB_NAME'),
+        'USER': os.environ.get('DB_USER'),
+        'PASSWORD': os.environ.get('DB_PASSWORD'),
+        'HOST': os.environ.get('DB_HOST'),
+        'PORT': os.environ.get('DB_PORT'),
+    }
+}
+
+# Para usar SQLite en desarrollo local:
+# DATABASES = {
+#     'default': {
+#         'ENGINE': 'django.db.backends.sqlite3',
+#         'NAME': BASE_DIR / 'test_temp.db',
+#     }
+# }
 
 AUTH_USER_MODEL = 'usuario.Usuario'  # MODELO A AUTORIZAR
 

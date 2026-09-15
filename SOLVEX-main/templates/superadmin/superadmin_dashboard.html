@@ -81,7 +81,7 @@
                         <th class="d-none d-xl-table-cell">Asignado a</th>
                     </tr>
                 </thead>
-                <tbody>
+                <tbody id="ticketTableBody">
                     {% for ticket in page_obj.object_list %}
                     <tr>
                         <td>
@@ -191,6 +191,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 }
             }
         });
-    });
+    }
+});
 </script>
 {% endblock %}

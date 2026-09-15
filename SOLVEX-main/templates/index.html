@@ -14,9 +14,9 @@
         <i class="bi bi-ticket"></i>
         <span>Creación de Tickets</span>
     </a>
-    <a href="{% url 'tickets:tickets_resueltos' %}" class="nav-link">
-        <i class="bi bi-check-circle"></i>
-        <span>Tickets Resueltos</span>
+    <a href="{% url 'tickets:tickets_page' %}" class="nav-link">
+        <i class="bi bi-card-list"></i>
+        <span>Tickets</span>
     </a>
 </div>
 {% endblock %}
@@ -28,8 +28,8 @@
 <script>alert("Comuníquese con sistemas ya que su usuario no se encuentra registrado.");</script>
 {% endif %}
 
-<div class="row g-4">
-    <div class="col-lg-5">
+<div class="row justify-content-center">
+    <div class="col-lg-8 col-xl-6">
         <div class="card-custom">
             <div class="card-custom-header">
                 <h5><i class="bi bi-plus-circle me-2"></i>Nuevo Ticket</h5>
@@ -38,67 +38,84 @@
                 <form method="POST" id="ticketForm" action="{% url 'tickets:index' %}" enctype="multipart/form-data" class="form-solvex">
                     {% csrf_token %}
 
-                    <div class="mb-3">
-                        <label class="form-label">Usuario</label>
-                        <input type="text" class="form-control" value="{% if colaborador %}{{ colaborador.username }}{% else %}Usuario no encontrado{% endif %}" readonly>
+                    <div class="form-section">
+                        <div class="form-section-label">
+                            <i class="bi bi-person-circle me-1"></i>Usuario
+                        </div>
+                        <input type="text" class="form-control form-control-sm" value="{% if colaborador %}{{ colaborador.username }}{% else %}Usuario no encontrado{% endif %}" readonly>
                     </div>
 
-                    <div class="mb-3">
-                        <label class="form-label">Tipo de Soporte</label>
-                        <select name="tipo_soporte" class="form-select" required>
-                            <option value="" hidden>Escoge una opción</option>
-                            {% for obj in opciones_soporte.Tipo_de_Soporte %}
-                                <option value="{{ obj.id }}">{{ obj.nombre }}</option>
-                            {% endfor %}
-                        </select>
+                    <div class="form-section">
+                        <div class="form-section-label">
+                            <i class="bi bi-tag me-1"></i>Clasificación
+                        </div>
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Tipo de Soporte</label>
+                                <select name="tipo_soporte" class="form-select form-select-sm" required>
+                                    <option value="" hidden>Seleccionar...</option>
+                                    {% for obj in opciones_soporte.Tipo_de_Soporte %}
+                                        <option value="{{ obj.id }}">{{ obj.nombre }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Prioridad</label>
+                                <select name="id_prioridad" class="form-select form-select-sm" required>
+                                    <option value="" hidden>Seleccionar...</option>
+                                    {% for obj in opciones_soporte.Prioridades %}
+                                        <option value="{{ obj.id_prioridad }}">{{ obj.nombre }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Agencia / Corresponsal</label>
+                                <select name="agencia_corresponsal" id="select-agencia" class="form-select form-select-sm" required>
+                                    <option value="" hidden>Seleccionar...</option>
+                                    {% for obj in opciones_soporte.Agencia_Corresponsal %}
+                                        <option value="{{ obj.id }}">{{ obj.nombre }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-6 d-none" id="wrap-administrativa">
+                                <label class="form-label">Áreas Administrativas</label>
+                                <select name="administrativa" id="select-administrativa" class="form-select form-select-sm">
+                                    {% for obj in opciones_soporte.Administrativa %}
+                                        <option value="{{ obj.id }}" {% if obj.nombre == 'No Aplica' %}selected{% endif %}>{{ obj.nombre }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
                     </div>
 
-                    <div class="mb-3">
-                        <label class="form-label">Agencia / Corresponsal</label>
-                        <select name="agencia_corresponsal" id="select-agencia" class="form-select" required>
-                            <option value="" hidden>Escoge una opción</option>
-                            {% for obj in opciones_soporte.Agencia_Corresponsal %}
-                                <option value="{{ obj.id }}">{{ obj.nombre }}</option>
-                            {% endfor %}
-                        </select>
+                    <div class="form-section">
+                        <div class="form-section-label">
+                            <i class="bi bi-pencil-square me-1"></i>Descripción
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Motivo de la solicitud</label>
+                            <input type="text" name="motivo" class="form-control form-control-sm" placeholder="Ej: Error al generar reporte mensual" required>
+                        </div>
+                        <div class="mb-0">
+                            <label class="form-label">Detalle de la solicitud</label>
+                            <textarea name="detalle" class="form-control form-control-sm" rows="3" placeholder="Describa el problema con el mayor detalle posible..." required></textarea>
+                        </div>
                     </div>
 
-                    <div class="mb-3">
-                        <label class="form-label">Administrativa</label>
-                        <select name="administrativa" id="select-administrativa" class="form-select" required>
-                            <option value="" hidden>Escoge una opción</option>
-                            {% for obj in opciones_soporte.Administrativa %}
-                                <option value="{{ obj.id }}">{{ obj.nombre }}</option>
-                            {% endfor %}
-                        </select>
+                    <div class="form-section">
+                        <div class="form-section-label">
+                            <i class="bi bi-paperclip me-1"></i>Adjuntos
+                        </div>
+                        <label for="docpicker" class="file-upload-zone">
+                            <i class="bi bi-cloud-arrow-up"></i>
+                            <span>Adjuntar archivo</span>
+                            <small>JPG, PNG o PDF</small>
+                        </label>
+                        <input type="file" name="adjuntos" id="docpicker" class="d-none" accept=".jpg,.jpeg,.png,.pdf">
+                        <div id="file-name" class="file-name-display"></div>
                     </div>
 
-                    <div class="mb-3">
-                        <label class="form-label">Prioridad</label>
-                        <select name="id_prioridad" class="form-select" required>
-                            <option value="" hidden>Escoge una opción</option>
-                            {% for obj in opciones_soporte.Prioridades %}
-                                <option value="{{ obj.id_prioridad }}">{{ obj.nombre }}</option>
-                            {% endfor %}
-                        </select>
-                    </div>
-
-                    <div class="mb-3">
-                        <label class="form-label">Motivo de la solicitud</label>
-                        <input type="text" name="motivo" class="form-control" placeholder="Indique el Motivo de la Solicitud" required>
-                    </div>
-
-                    <div class="mb-3">
-                        <label class="form-label">Detalle de la Solicitud</label>
-                        <textarea name="detalle" class="form-control" rows="4" required></textarea>
-                    </div>
-
-                    <div class="mb-3">
-                        <label class="form-label">Adjuntar archivo</label>
-                        <input type="file" name="adjuntos" id="docpicker" class="form-control" accept=".jpg,.jpeg,.png,.pdf">
-                    </div>
-
-                    <button type="submit" class="btn btn-solvex btn-solvex-primary w-100">
+                    <button type="submit" class="btn btn-solvex btn-solvex-primary w-100 mt-3">
                         <i class="bi bi-send me-1"></i> Enviar Ticket
                     </button>
 
@@ -111,124 +128,45 @@
             </div>
         </div>
     </div>
-
-    <div class="col-lg-7">
-        <div class="card-custom">
-            <div class="card-custom-header">
-                <h5><i class="bi bi-folder2-open me-2"></i>Tickets Abiertos</h5>
-            </div>
-            <div class="card-custom-body p-0">
-                <div class="table-responsive">
-                    <table class="table table-solvex table-hover">
-                        <thead>
-                            <tr>
-                                <th>ID</th>
-                                <th>Motivo</th>
-                                <th class="d-none d-lg-table-cell">Tipo Soporte</th>
-                                <th>Estado</th>
-                                <th class="d-none d-md-table-cell">Prioridad</th>
-                                <th class="d-none d-md-table-cell">Fecha</th>
-                            </tr>
-                        </thead>
-                        <tbody id="ticketTableBody">
-                            {% for ticket in posts %}
-                            <tr>
-                                <td>
-                                    <a href="{% url 'tickets:ticket_detalle' ticket.id %}" class="text-primary text-decoration-none fw-bold">{{ ticket.id }}</a>
-                                </td>
-                                <td>{{ ticket.motivo }}</td>
-                                <td class="d-none d-lg-table-cell">{{ ticket.tipo_soporte }}</td>
-                                <td>
-                                    {% with estado=ticket.id_estado.id_estado %}
-                                    <span class="badge-estado {{ estado }}">
-                                        {% if estado == 'abierto' %}
-                                            <i class="bi bi-exclamation-circle me-1"></i>
-                                        {% elif estado == 'en_progreso' %}
-                                            <i class="bi bi-hourglass-split me-1"></i>
-                                        {% elif estado == 'cerrado' %}
-                                            <i class="bi bi-check-circle me-1"></i>
-                                        {% endif %}
-                                        {{ ticket.id_estado.nombre|title }}
-                                    </span>
-                                    {% endwith %}
-                                </td>
-                                <td class="d-none d-md-table-cell">
-                                    {% if ticket.id_prioridad.id_prioridad == 'alta' %}
-                                        <span class="badge-prioridad alta"><i class="bi bi-exclamation-triangle-fill me-1"></i>Alta</span>
-                                    {% elif ticket.id_prioridad.id_prioridad == 'media' %}
-                                        <span class="badge-prioridad media"><i class="bi bi-dash-circle-fill me-1"></i>Media</span>
-                                    {% elif ticket.id_prioridad.id_prioridad == 'baja' %}
-                                        <span class="badge-prioridad baja"><i class="bi bi-arrow-down-circle-fill me-1"></i>Baja</span>
-                                    {% else %}
-                                        <span class="badge bg-secondary">N/A</span>
-                                    {% endif %}
-                                </td>
-                                <td class="d-none d-md-table-cell">{{ ticket.fecha_creacion|date:"d/m/Y, P" }}</td>
-                            </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
-                </div>
-
-                {% if posts.paginator.num_pages > 1 %}
-                <nav aria-label="Paginación" class="p-3">
-                    <ul class="pagination pagination-solvex justify-content-center mb-0">
-                        {% if posts.has_previous %}
-                        <li class="page-item"><a class="page-link" href="?page=1">&laquo;&laquo;</a></li>
-                        <li class="page-item"><a class="page-link" href="?page={{ posts.previous_page_number }}">&laquo;</a></li>
-                        {% endif %}
-                        <li class="page-item disabled"><span class="page-link">Página {{ posts.number }} de {{ posts.paginator.num_pages }}</span></li>
-                        {% if posts.has_next %}
-                        <li class="page-item"><a class="page-link" href="?page={{ posts.next_page_number }}">&raquo;</a></li>
-                        <li class="page-item"><a class="page-link" href="?page={{ posts.paginator.num_pages }}">&raquo;&raquo;</a></li>
-                        {% endif %}
-                    </ul>
-                </nav>
-                {% endif %}
-            </div>
-        </div>
-    </div>
 </div>
 {% endblock %}
 
 {% block extra_js %}
-<script src="{% static 'js/script.js' %}" defer></script>
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     const selectAgencia = document.getElementById('select-agencia');
     const selectAdministrativa = document.getElementById('select-administrativa');
-    const AREA_AUTOMATICA = "1";
-    const AGENCIA_AUTOMATICA = "1";
+    const wrapAdministrativa = document.getElementById('wrap-administrativa');
 
     if (selectAgencia) {
         selectAgencia.addEventListener('change', function () {
-            if (this.value !== "") {
-                selectAdministrativa.value = AREA_AUTOMATICA;
+            var selectedText = this.options[this.selectedIndex].text.toLowerCase();
+            if (selectedText.includes('administrativa')) {
+                wrapAdministrativa.classList.remove('d-none');
+                selectAdministrativa.setAttribute('required', 'required');
             } else {
-                selectAdministrativa.value = "";
-            }
-        });
-    }
-
-    if (selectAdministrativa) {
-        selectAdministrativa.addEventListener('change', function () {
-            if (this.value !== "") {
-                selectAgencia.value = AGENCIA_AUTOMATICA;
-            } else {
-                selectAgencia.value = "";
-            }
-        });
-    }
-
-    var tbody = document.getElementById('ticketTableBody');
-    if (tbody) {
-        tbody.addEventListener('dblclick', function(e) {
-            var row = e.target.closest('tr');
-            if (row) {
-                var link = row.querySelector('td:first-child a');
-                if (link) {
-                    window.location.href = link.getAttribute('href');
+                wrapAdministrativa.classList.add('d-none');
+                selectAdministrativa.removeAttribute('required');
+                for (var i = 0; i < selectAdministrativa.options.length; i++) {
+                    if (selectAdministrativa.options[i].text.toLowerCase().includes('no aplica')) {
+                        selectAdministrativa.value = selectAdministrativa.options[i].value;
+                        break;
+                    }
                 }
+            }
+        });
+    }
+
+    var fileInput = document.getElementById('docpicker');
+    var fileName = document.getElementById('file-name');
+    if (fileInput && fileName) {
+        fileInput.addEventListener('change', function() {
+            if (this.files && this.files.length > 0) {
+                fileName.textContent = this.files[0].name;
+                fileName.style.display = 'block';
+            } else {
+                fileName.textContent = '';
+                fileName.style.display = 'none';
             }
         });
     }

@@ -11,6 +11,7 @@ from django.db.models import ExpressionWrapper, F, DurationField, Avg, Count, Q,
 from django.db.models.functions import Coalesce
 from django.core.paginator import Paginator
 from django.urls import reverse, reverse_lazy
+from typing import Any
 
 # ---- IMPORTACIONES PARA CHANNELS (WebSockets) ----
 from channels.layers import get_channel_layer  # type: ignore
@@ -46,6 +47,16 @@ from apps.usuario.models import Usuario
 from apps.usuario.email_sengrid import enviar_correo_notificacion
 
 logger = logging.getLogger(__name__)
+
+
+def get_paginated_queryset(queryset: Any, request, per_page: int = 4) -> tuple:
+    """Helper para paginar un queryset."""
+    paginator = Paginator(queryset, per_page)
+    pagina = request.GET.get("page") or 1
+    posts = paginator.get_page(pagina)
+    current_page = int(pagina)
+    paginas = range(1, posts.paginator.num_pages + 1)
+    return posts, current_page, paginas
 
 
 # ================================================================
@@ -264,7 +275,7 @@ def admin_dashboard(request):
 @user_passes_test(es_admin_o_superadmin, login_url='login')
 def tickets_page_admin(request):
     """
-    Historial de tickets resueltos del administrador.
+    Historial de tickets resueltos del administrador con filtros.
     Solo muestra tickets cerrados de su categoría.
     """
     usuario_actual = request.user
@@ -273,15 +284,33 @@ def tickets_page_admin(request):
     if not admin_categorias:
         admin_categorias = ['']
 
-    tickets_cerrados = Tickets.objects.cerrados_por_categoria(admin_categorias)
+    tickets = Tickets.objects.filter(id_estado__id_estado='cerrado').filter(
+        tipo_soporte__nombre__in=admin_categorias
+    )
 
-    paginator = Paginator(tickets_cerrados, 10)
-    page_obj = paginator.get_page(request.GET.get('page'))
+    q = request.GET.get('q', '')
+    if q:
+        if q.isdigit():
+            tickets = tickets.filter(id=int(q))
+        else:
+            tickets = tickets.filter(motivo__icontains=q)
+
+    fecha_desde = request.GET.get('fecha_desde', '')
+    fecha_hasta = request.GET.get('fecha_hasta', '')
+    if fecha_desde:
+        tickets = tickets.filter(fecha_creacion__gte=fecha_desde)
+    if fecha_hasta:
+        tickets = tickets.filter(fecha_creacion__lte=f'{fecha_hasta} 23:59:59')
+
+    tickets = tickets.order_by('-fecha_creacion')
+    posts2, current_page, paginas = get_paginated_queryset(tickets, request, per_page=10)
 
     return render(request, 'admin/tickets_admin.html', {
-        'posts2': page_obj,
+        'posts2': posts2,
         'colaborador': usuario_actual,
-        # Headers desde el modelo
+        'q': q,
+        'fecha_desde': fecha_desde,
+        'fecha_hasta': fecha_hasta,
         'tickets_generales2': Tickets.TICKET_ADMIN_CERRADO_HEADERS,
     })
 

@@ -18,7 +18,7 @@ urlpatterns = [
     path('accounts/login/', auth_views.LoginView.as_view(template_name='registration/login.html', authentication_form=LoginForm), name='login'),  # Inicio de sesión.
     path('accounts/logout/', auth_views.LogoutView.as_view(next_page='login'), name='logout'),  # Cierre de sesión.
     
-    #Incluir las URLs de la aplicación de tickets.
+#Incluir las URLs de la aplicación de tickets.
     path('tickets/', include('apps.tickets.urls')),  # URLs de la aplicación de tickets.
     # Incluir las URLs de la aplicación de usuario.
     path('usuario/', include('apps.usuario.urls')),  # URLs de la aplicación de usuario.

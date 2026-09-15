@@ -3,6 +3,10 @@
 
 {% block title %}SOLVEX - Tickets Resueltos{% endblock %}
 
+{% block extra_head %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+{% endblock %}
+
 {% block sidebar_nav %}
 <div class="nav flex-column">
     <a href="{% url 'usuario:admin_dashboard' %}" class="nav-link">
@@ -28,55 +32,42 @@
 
 {% block content %}
 <div class="card-custom">
-    <div class="card-custom-header d-flex justify-content-between align-items-center">
-        <h5 class="mb-0">Tickets Resueltos</h5>
+    <div class="card-custom-header">
+        <h5 class="mb-0"><i class="bi bi-check-circle me-2"></i>Tickets Resueltos</h5>
     </div>
     <div class="card-custom-body">
-
-<div class="row mb-4">
-    <div class="col-12">
-        <div class="input-group mb-3">
-            <span class="input-group-text"><i class="bi bi-search"></i></span>
-            <input type="text" id="searchInput" placeholder="Buscar por ID, motivo, usuario..." class="form-control">
-        </div>
-
-        <div class="card card-body bg-light py-2">
-            <div class="row">
-                <div class="col-md-4">
-                    <label for="fechaInicio" class="form-label mb-1">Fecha inicio:</label>
-                    <input type="date" id="fechaInicio" class="form-control">
-                </div>
-                <div class="col-md-4">
-                    <label for="fechaFin" class="form-label mb-1">Fecha fin:</label>
-                    <input type="date" id="fechaFin" class="form-control">
-                </div>
-                <div class="col-md-4 d-flex align-items-end">
-                    <div class="d-flex gap-2 w-100">
-                        <button id="aplicarRango" class="btn btn-primary flex-grow-1">Filtrar</button>
-                    </div>
-                </div>
+        <form method="GET" action="{% url 'usuario:tickets_resueltos' %}" class="filter-form-row">
+            <div class="filter-search-wrap">
+                <i class="bi bi-search"></i>
+                <input type="text" name="q" class="filter-search-input" placeholder="Buscar por ID o motivo..." value="{{ q }}">
             </div>
-        </div>
-
-        <div class="row mb-3 mt-3">
-            <div class="col-md-12">
-                <div class="alert alert-light border py-2">
-                    <div class="row text-center">
-                        <div class="col-md-6">
-                            <h6 class="mb-0 text-muted">Total tickets</h6>
-                            <h4 id="totalTickets">{{ posts2.count }}</h4>
-                        </div>
-                        <div class="col-md-6">
-                            <h6 class="mb-0 text-muted">Período</h6>
-                            <h5 id="periodoActual" class="text-primary">Todos</h5>
-                        </div>
-                    </div>
-                </div>
+            <div class="filter-date-wrap">
+                <i class="bi bi-calendar3"></i>
+                <input type="text" name="fecha_desde" class="filter-date-input datepicker" placeholder="Desde" value="{{ fecha_desde }}" autocomplete="off">
             </div>
-        </div>
+            <div class="filter-date-wrap">
+                <i class="bi bi-calendar3"></i>
+                <input type="text" name="fecha_hasta" class="filter-date-input datepicker" placeholder="Hasta" value="{{ fecha_hasta }}" autocomplete="off">
+            </div>
+            <div class="filter-btns">
+                <button type="submit" class="btn btn-solvex btn-solvex-primary">
+                    <i class="bi bi-funnel me-1"></i>Filtrar
+                </button>
+                <a href="{% url 'usuario:tickets_resueltos' %}" class="btn btn-outline-secondary">
+                    <i class="bi bi-x-circle me-1"></i>Limpiar
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
 
+<div class="card-custom mt-3">
+    <div class="card-custom-header">
+        <h5 class="mb-0"><i class="bi bi-table me-2"></i>Resultados</h5>
+    </div>
+    <div class="card-custom-body p-0">
         <div class="table-responsive">
-            <table class="table table-solvex table-hover" id="ticketsTable">
+            <table class="table table-solvex table-hover">
                 <thead>
                     <tr>
                         <th>ID</th>
@@ -84,13 +75,13 @@
                         <th class="d-none d-lg-table-cell">Usuario</th>
                         <th class="d-none d-lg-table-cell">Tipo Soporte</th>
                         <th>Estado</th>
-                        <th>Fecha Creación</th>
+                        <th class="d-none d-md-table-cell">Fecha Creación</th>
                         <th class="d-none d-md-table-cell">Fecha Cierre</th>
                     </tr>
                 </thead>
                 <tbody id="ticketTableBody">
                     {% for ticket2 in posts2 %}
-                        <tr data-fecha="{{ ticket2.fecha_cierre|date:'Y-m-d' }}">
+                        <tr data-url="{% url 'tickets:admin_ticket_detail' ticket2.id %}">
                             <td>
                                 <a href="{% url 'tickets:admin_ticket_detail' ticket2.id %}" class="text-primary text-decoration-none fw-bold">
                                     {{ ticket2.id }}
@@ -121,245 +112,53 @@
                             <td class="d-none d-md-table-cell">{{ ticket2.fecha_cierre | date:"d/m/Y H:i" }}</td>
                         </tr>
                     {% empty %}
-                        <tr id="noTicketsRow">
-                            <td colspan="7" class="text-center text-muted">No hay tickets resueltos.</td>
+                        <tr>
+                            <td colspan="7" class="text-center py-4 text-muted">No hay tickets resueltos.</td>
                         </tr>
                     {% endfor %}
                 </tbody>
             </table>
-
-            <nav aria-label="Paginación de tickets" class="mt-4">
-                <ul class="pagination pagination-solvex justify-content-center">
-                    {% if posts2.has_previous %}
-                    <li class="page-item">
-                        <a class="page-link" href="?page=1" aria-label="Primera">
-                            <span aria-hidden="true">&laquo;&laquo;</span>
-                            <span class="visually-hidden">Primera</span>
-                        </a>
-                    </li>
-                    <li class="page-item">
-                        <a class="page-link" href="?page={{ posts2.previous_page_number }}" aria-label="Anterior">
-                            <span aria-hidden="true">&laquo;</span>
-                            <span class="visually-hidden">Anterior</span>
-                        </a>
-                    </li>
-                    {% else %}
-                    <li class="page-item disabled">
-                        <span class="page-link">&laquo;&laquo;</span>
-                    </li>
-                    <li class="page-item disabled">
-                        <span class="page-link">&laquo;</span>
-                    </li>
-                    {% endif %}
-
-                    <li class="page-item">
-                        <span class="page-link bg-transparent text-primary">
-                            Página {{ posts2.number }} de {{ posts2.paginator.num_pages }}
-                        </span>
-                    </li>
-
-                    {% if posts2.has_next %}
-                    <li class="page-item">
-                        <a class="page-link" href="?page={{ posts2.next_page_number }}" aria-label="Siguiente">
-                            <span aria-hidden="true">&raquo;</span>
-                            <span class="visually-hidden">Siguiente</span>
-                        </a>
-                    </li>
-                    <li class="page-item">
-                        <a class="page-link" href="?page={{ posts2.paginator.num_pages }}" aria-label="Última">
-                            <span aria-hidden="true">&raquo;&raquo;</span>
-                            <span class="visually-hidden">Última</span>
-                        </a>
-                    </li>
-                    {% else %}
-                    <li class="page-item disabled">
-                        <span class="page-link">&raquo;</span>
-                    </li>
-                    <li class="page-item disabled">
-                        <span class="page-link">&raquo;&raquo;</span>
-                    </li>
-                    {% endif %}
-                </ul>
-            </nav>
         </div>
-    </div>
-</div>
 
+        {% if posts2.paginator.num_pages > 1 %}
+        <nav aria-label="Paginación" class="mt-4">
+            <ul class="pagination pagination-solvex justify-content-center">
+                {% if posts2.has_previous %}
+                <li class="page-item"><a class="page-link" href="?page={{ posts2.previous_page_number }}&q={{ q }}&fecha_desde={{ fecha_desde }}&fecha_hasta={{ fecha_hasta }}">&laquo;</a></li>
+                {% endif %}
+                <li class="page-item disabled"><span class="page-link">Página {{ posts2.number }} de {{ posts2.paginator.num_pages }}</span></li>
+                {% if posts2.has_next %}
+                <li class="page-item"><a class="page-link" href="?page={{ posts2.next_page_number }}&q={{ q }}&fecha_desde={{ fecha_desde }}&fecha_hasta={{ fecha_hasta }}">&raquo;</a></li>
+                {% endif %}
+            </ul>
+        </nav>
+        {% endif %}
     </div>
 </div>
 {% endblock %}
 
 {% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
 <script>
-    document.addEventListener('DOMContentLoaded', function() {
-        const searchInput = document.getElementById('searchInput');
-        const tableRows = document.querySelectorAll('#ticketTableBody tr');
-        const fechaInicio = document.getElementById('fechaInicio');
-        const fechaFin = document.getElementById('fechaFin');
-        const aplicarRango = document.getElementById('aplicarRango');
-        const totalTicketsElement = document.getElementById('totalTickets');
-        const periodoActualElement = document.getElementById('periodoActual');
-        const noTicketsRow = document.getElementById('noTicketsRow');
-
-        searchInput.addEventListener('keyup', function() {
-            const searchTerm = searchInput.value.toLowerCase();
-            filtrarTabla(searchTerm);
-        });
-
-        function showFilterAlert(message) {
-            var existingAlert = document.getElementById('filterAlert');
-            if (existingAlert) existingAlert.remove();
-            var alertDiv = document.createElement('div');
-            alertDiv.id = 'filterAlert';
-            alertDiv.className = 'alert alert-warning alert-dismissible fade show mt-2';
-            alertDiv.innerHTML = '<i class="bi bi-exclamation-triangle me-2"></i>' + message +
-                '<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>';
-            document.querySelector('.input-group').after(alertDiv);
-            setTimeout(function() { if (alertDiv.parentNode) alertDiv.remove(); }, 4000);
-        }
-
-        aplicarRango.addEventListener('click', function() {
-            if (!fechaInicio.value || !fechaFin.value) {
-                showFilterAlert('Por favor seleccione ambas fechas para el rango');
-                return;
-            }
-
-            filtrarPorRangoFechas(fechaInicio.value, fechaFin.value);
-
-            const inicio = new Date(fechaInicio.value).toLocaleDateString();
-            const fin = new Date(fechaFin.value).toLocaleDateString();
-            periodoActualElement.textContent = `${inicio} - ${fin}`;
-        });
-
-        function filtrarTabla(searchTerm = '') {
-            let ticketsVisibles = 0;
-            let allHidden = true;
-
-            tableRows.forEach(row => {
-                if (row.id === 'noTicketsRow') return;
-
-                let found = false;
-                const cells = row.querySelectorAll('td');
-
-                cells.forEach(cell => {
-                    if (cell.textContent.toLowerCase().includes(searchTerm)) {
-                        found = true;
-                    }
-                });
-
-                if (found && !row.classList.contains('filtrado-fecha')) {
-                    row.style.display = '';
-                    ticketsVisibles++;
-                    allHidden = false;
-                } else {
-                    row.style.display = 'none';
-                }
-            });
-
-            totalTicketsElement.textContent = ticketsVisibles;
-
-            if (noTicketsRow) {
-                if (allHidden) {
-                    noTicketsRow.style.display = '';
-                    noTicketsRow.querySelector('td').textContent = 'No se encontraron tickets con los filtros aplicados.';
-                } else {
-                    noTicketsRow.style.display = 'none';
-                }
-            }
-
-            return ticketsVisibles;
-        }
-
-        function filtrarPorRangoFechas(fechaInicio, fechaFin) {
-            const inicio = new Date(fechaInicio);
-            const fin = new Date(fechaFin);
-            fin.setHours(23, 59, 59);
-
-            let ticketsVisibles = 0;
-            let allHidden = true;
-
-            tableRows.forEach(row => {
-                if (row.id === 'noTicketsRow') return;
-
-                row.classList.remove('filtrado-fecha');
-
-                const fechaTicket = new Date(row.getAttribute('data-fecha'));
-
-                if (fechaTicket >= inicio && fechaTicket <= fin) {
-                    if (searchInput.value) {
-                        const searchTerm = searchInput.value.toLowerCase();
-                        let foundText = false;
-
-                        row.querySelectorAll('td').forEach(cell => {
-                            if (cell.textContent.toLowerCase().includes(searchTerm)) {
-                                foundText = true;
-                            }
-                        });
-
-                        if (foundText) {
-                            row.style.display = '';
-                            ticketsVisibles++;
-                            allHidden = false;
-                        } else {
-                            row.style.display = 'none';
-                        }
-                    } else {
-                        row.style.display = '';
-                        ticketsVisibles++;
-                        allHidden = false;
-                    }
-                } else {
-                    row.classList.add('filtrado-fecha');
-                    row.style.display = 'none';
-                }
-            });
-
-            totalTicketsElement.textContent = ticketsVisibles;
-
-            if (noTicketsRow) {
-                if (allHidden) {
-                    noTicketsRow.style.display = '';
-                    noTicketsRow.querySelector('td').textContent = 'No se encontraron tickets en el período seleccionado.';
-                } else {
-                    noTicketsRow.style.display = 'none';
-                }
-            }
-        }
-
-        const resetBtn = document.createElement('button');
-        resetBtn.className = 'btn btn-outline-secondary ms-2';
-        resetBtn.innerHTML = '<i class="bi bi-x-circle"></i> Limpiar filtros';
-        resetBtn.id = 'resetFilters';
-        document.getElementById('aplicarRango').after(resetBtn);
-
-        document.getElementById('resetFilters').addEventListener('click', function() {
-            fechaInicio.value = '';
-            fechaFin.value = '';
-            searchInput.value = '';
-
-            tableRows.forEach(row => {
-                if (row.id === 'noTicketsRow') return;
-                row.classList.remove('filtrado-fecha');
-                row.style.display = '';
-            });
-
-            totalTicketsElement.textContent = tableRows.length - (noTicketsRow ? 1 : 0);
-            periodoActualElement.textContent = 'Todos';
-
-            if (noTicketsRow) {
-                noTicketsRow.style.display = 'none';
-            }
-        });
+document.addEventListener('DOMContentLoaded', function() {
+    flatpickr('.datepicker', {
+        dateFormat: 'Y-m-d',
+        allowInput: true,
+        locale: 'es'
     });
 
-    document.getElementById('ticketTableBody').addEventListener('dblclick', function(e) {
-        var row = e.target.closest('tr');
-        if (row) {
-            var link = row.querySelector('td:first-child a');
-            if (link) {
-                window.location.href = link.getAttribute('href');
+    var tbody = document.getElementById('ticketTableBody');
+    if (tbody) {
+        tbody.addEventListener('dblclick', function(e) {
+            var row = e.target.closest('tr');
+            if (row) {
+                var link = row.querySelector('td:first-child a');
+                if (link) {
+                    window.location.href = link.getAttribute('href');
+                }
             }
-        }
-    });
+        });
+    }
+});
 </script>
 {% endblock %}

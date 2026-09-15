@@ -36,6 +36,7 @@ wheels/
 *.env
 .agents/
 .opencode/
+skill-lock.json
 
 # Base de datos local
 db.sqlite3
